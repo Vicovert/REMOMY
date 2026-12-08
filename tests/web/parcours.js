@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const paires = await p.evaluate(() => { const m = {}; REMOMY_TEST.cases.forEach((c, i) => (m[c] = m[c] || []).push(i)); return Object.values(m); });
     for (const s of paires) for (const i of s) await p.evaluate(i => document.querySelector(`.carte[data-i="${i}"]`).click(), i);
   };
-  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties\s+(\d+)/i); return m ? +m[1] : -1; };
+  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties jouées\s+(\d+)/i); return m ? +m[1] : -1; };
 
   await ouvrirAccueil(); await p.evaluate(() => localStorage.clear()); await ouvrirAccueil();
 

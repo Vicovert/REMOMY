@@ -30,3 +30,12 @@
 .page-parametres .rg-seg button { min-width: 44px; padding: 8px 12px; }
 .page-parametres .rg-l.dessous .rg-seg { width: 100%; }
 .page-parametres .rg-l.dessous .rg-seg button { flex: 1; }
+.valeur-stat { font-family: var(--f-chiffres); font-weight: 700; font-size: 18px; }
+
+/* une seule petite carte (Paramètres) : l'icône à gauche, le texte à côté, comme « Jouer » */
+@media (max-width: 520px) {
+  .menu-ligne.petites.seule .carte-menu { flex-direction: row; align-items: center; justify-content: flex-start; height: 96px; padding: 0 18px; gap: 0; }
+  .menu-ligne.petites.seule .carte-menu .ico { width: 52px; height: 52px; margin: 0 16px 0 0; }
+  .menu-ligne.petites.seule .carte-menu .t { font-size: 22px; }
+  .menu-ligne.petites.seule .carte-menu .s { font-size: 14px; margin-top: 3px; }
+}
