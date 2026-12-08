@@ -29,7 +29,9 @@
       return h("div.logo-carte", { style: { background: col, color: Socle.couleurs.contraste(col, "#ffffff", "#14182a") } }, lettre); }));
   }
 
-  const resume = c => `Par ${c.n} · ${c.grille[0]}×${c.grille[1]}`;
+  const NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatuor" };
+  const libelle = (n, c, l) => `${NOMS_N[n] || NOMS_N[2]} · ${c}×${l}`;
+  const resume = c => libelle(c.n, c.grille[0], c.grille[1]);
   const tailleTitre = () => `${Math.min(64, Math.floor((window.innerWidth - 80) / 6.4))}px`;
   // un chiffre ou un temps avec son intitulé (comme les stats de SMOUT)
   const stat = (titre, valeur, taille = 34) => h("div.stat", {}, h("div.caps", {}, titre),
@@ -77,7 +79,7 @@
   /* ---- résultats */
   function resultats(r) {
     ecran(entete("", menuSolo), h("div.centre", { style: { flex: 1, justifyContent: "safe center", padding: "0 16px 40px", textAlign: "center" } },
-      h("div.t2", { style: { fontSize: "17px" } }, `Par ${r.n} · ${r.colonnes}×${r.lignes}`),
+      h("div.t2", { style: { fontSize: "17px" } }, libelle(r.n, r.colonnes, r.lignes)),
       h("div.titre", { style: { fontSize: "min(52px, 10vw)", margin: "6px 0" } }, "Bravo !"),
       h("div.stats", { style: { margin: "22px 0 10px", gap: "min(68px, 7.5vw)" } }, stat("Temps", temps(r.tempsMs)), stat("Tentatives", r.tentatives), stat("Erreurs", r.erreurs)),
       h("div.stats", { style: { margin: "0 0 26px", gap: "min(68px, 7.5vw)" } }, stat("Erreurs de mémoire", r.erreursMemoire, 22), stat("Meilleure série", r.meilleureSerie, 22)),
@@ -88,13 +90,13 @@
   /* ---- statistiques */
   function statistiques() {
     const { parties } = Remomy.lireStats(), groupes = new Map();
-    for (const p of parties) { const k = `Par ${p.n} · ${p.colonnes}×${p.lignes}`; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(p); }
+    for (const p of parties) { const k = libelle(p.n, p.colonnes, p.lignes); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(p); }
     const moy = (l, f) => Math.round(l.reduce((a, p) => a + (+f(p) || 0), 0) / l.length * 10) / 10;
     const ligne = (nom, v) => ligneReglage("stats", nom, h("div.valeur-stat", {}, String(v)));
     const blocs = [...groupes].map(([titre, l]) => groupeReglages(`${titre} (${l.length} partie${l.length > 1 ? "s" : ""})`,
       ligne("Meilleur temps", mmss(Math.floor(Math.min(...l.map(p => p.tempsMs || 0)) / 1000))),
       ligne("Temps moyen", mmss(Math.floor(moy(l, p => p.tempsMs) / 1000))), ligne("Tentatives en moyenne", moy(l, p => p.tentatives)))).flat();
-    const dernieres = parties.slice(0, 10).map(p => h("div.rg-l", {}, h("div.rg-t", {}, h("div.rg-n", {}, `Par ${p.n} · ${p.colonnes}×${p.lignes}`), h("div.rg-d", {}, new Date(p.date).toLocaleDateString("fr-FR"))),
+    const dernieres = parties.slice(0, 10).map(p => h("div.rg-l", {}, h("div.rg-t", {}, h("div.rg-n", {}, libelle(p.n, p.colonnes, p.lignes)), h("div.rg-d", {}, new Date(p.date).toLocaleDateString("fr-FR"))),
       h("div.valeur-stat", {}, `${mmss(Math.floor((p.tempsMs || 0) / 1000))} · ${p.tentatives} tent.`)));
     ecran(entete("", Socle.accueil), h("div.rg.page-reglages", {}, h("div.rg-titre", {}, "Statistiques"),
       ...groupeReglages("Total", ligne("Parties jouées", parties.length)), ...blocs,

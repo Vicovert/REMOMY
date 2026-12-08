@@ -61,7 +61,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert.ok((await texte()).includes("Quitter la partie ?"), "confirmation (" + methode + ")");
     assert.strictEqual((await p.$$(".voile:not(.cache)")).length, 1, "une seule fenêtre de confirmation");
     await cliquerTexte("Quitter", ".voile button"); await sleep(300);
-    assert.ok((await texte()).includes("Par 3"), "retour au menu solo (" + methode + ")");
+    assert.ok((await texte()).includes("Trio"), "retour au menu solo (" + methode + ")");
   }
   await aria("Retour"); await sleep(150);   // menu solo → accueil
   assert.strictEqual(await nbParties(), 1, "les parties abandonnées ne sont pas enregistrées");
