@@ -94,6 +94,28 @@ const PALETTE = ["#CC79A7", "#AAFF66", "#117733", "#6600CC", "#882255", "#999933
     assert.strictEqual(await lire(), a, "le chrono s'arrête à la fin"); assert.ok(r.tempsMs >= 1000);
     await p.close(); console.log("grille chrono : OK"); }
 
+  // taille : une carte ne dépasse pas 96 px à 100 % ; − 100 % + change la taille et le choix est gardé
+  { const p = await ouvrir("graine=2&c=4&l=4&anim=0&rapide=1", 1440, 900);
+    const taille = async () => (await cartes(p))[0].l, pct = () => p.evaluate(() => document.querySelector(".zm-pct").textContent);
+    assert.ok(await taille() <= 96, "carte plafonnée à 96 px sur grand écran : " + await taille());
+    assert.strictEqual(await pct(), "100 %");
+    const t0 = await taille(); await p.click('[aria-label="Agrandir"]'); await sleep(100);
+    assert.strictEqual(await pct(), "110 %"); assert.ok(await taille() > t0, "agrandi");
+    await p.click('[aria-label="Réduire"]'); await p.click('[aria-label="Réduire"]'); await sleep(100);
+    assert.strictEqual(await pct(), "90 %"); assert.ok(await taille() < t0, "réduit");
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.remomy_config).zoom), 0.9, "enregistré");
+    await p.reload({ waitUntil: "load" }); assert.strictEqual(await pct(), "90 %", "conservé après rechargement");
+    for (let k = 0; k < 8; k++) await p.click('[aria-label="Réduire"]');
+    assert.strictEqual(await pct(), "60 %", "minimum 60 %");
+    await p.close(); console.log("grille taille_zoom : OK"); }
+
+  // grande grille : 6×8 par 4 (48 cartes) tient sur téléphone, 12 couleurs différentes
+  { const p = await ouvrir("graine=2&n=4&c=6&l=8&anim=0&rapide=1", 390, 844);
+    const cs = await cartes(p); assert.strictEqual(cs.length, 48);
+    assert.strictEqual(new Set(cs.map(c => c.couleur)).size, 12, "12 couleurs");
+    assert.ok(cs.every(c => c.x >= 0 && c.x + c.l <= 390 && c.y >= 0 && c.y + c.l <= 844), "tout est visible");
+    await p.close(); console.log("grille grande_grille : OK"); }
+
   assert.deepStrictEqual(erreurs, [], "erreurs console : " + erreurs.join(" | "));
   await b.close(); console.log("grille : OK");
 })().catch(e => { console.error("grille : ÉCHEC", e.message); process.exit(1); });

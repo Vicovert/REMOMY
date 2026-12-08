@@ -29,7 +29,7 @@
       return h("div.logo-carte", { style: { background: col, color: Socle.couleurs.contraste(col, "#ffffff", "#14182a") } }, lettre); }));
   }
 
-  const NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatuor" };
+  const NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatro" };
   const libelle = (n, c, l) => `${NOMS_N[n] || NOMS_N[2]} · ${c}×${l}`;
   const resume = c => libelle(c.n, c.grille[0], c.grille[1]);
   const tailleTitre = () => `${Math.min(64, Math.floor((window.innerWidth - 80) / 6.4))}px`;

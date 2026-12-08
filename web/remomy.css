@@ -6,8 +6,8 @@
 .jeu-stats { display: flex; gap: 16px; text-align: right; }
 .jeu-stats div { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--texte2); }
 .jeu-stats b { display: block; font-family: var(--f-chiffres); font-size: 20px; color: var(--texte); letter-spacing: 0; }
-.jeu-zone { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px 16px 16px; }
-.jeu-grille { position: relative; flex: none; }
+.jeu-zone { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 12px 16px 16px; }
+.jeu-grille { position: relative; flex: none; margin: auto; }
 .carte { position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; border-radius: 18%; -webkit-tap-highlight-color: transparent; }
 .carte-int { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--t-ret, 300ms) ease; }
 .carte[data-etat=visible] .carte-int, .carte[data-etat=trouvee] .carte-int { transform: rotateY(180deg); }

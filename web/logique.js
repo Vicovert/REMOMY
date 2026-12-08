@@ -6,8 +6,8 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   // grilles autorisées par nombre de cartes identiques : [colonnes, lignes] ; au plus 12 couleurs (au-delà, elles se distinguent mal)
   const GRILLES = {
     2: [[3, 4], [4, 4], [4, 5], [4, 6]],
-    3: [[3, 4], [3, 6], [4, 6], [6, 6]],
-    4: [[4, 4], [4, 5], [4, 6], [6, 6]],
+    3: [[3, 4], [3, 6], [4, 6], [5, 6], [6, 6], [4, 9]],
+    4: [[4, 4], [4, 5], [4, 6], [6, 6], [4, 8], [6, 8]],
   };
   const grilleValide = (n, [c, l]) => (GRILLES[n] || []).some(([a, b]) => a === c && b === l);
   // grille demandée si elle est valide pour n, sinon la première grille de n (jamais de partie impossible)

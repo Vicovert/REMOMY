@@ -68,3 +68,10 @@ test("meilleure_serie : trouvé, trouvé, raté, trouvé vaut 2", () => {
   joue(p, 0, 1); joue(p, 2, 3); joue(p, 4, 6); p.recacher(); joue(p, 4, 5);
   assert.strictEqual(p.stats().meilleureSerie, 2);
 });
+
+test("grandes_grilles : jusqu'à 36 cartes en Trio, 48 en Quatro, toujours 12 couleurs au plus", () => {
+  const a = (n, c, l) => R.GRILLES[n].some(([x, y]) => x === c && y === l);
+  assert.ok(a(3, 4, 9) && a(3, 5, 6), "Trio : 4×9 et 5×6");
+  assert.ok(a(4, 4, 8) && a(4, 6, 8), "Quatro : 4×8 et 6×8");
+  assert.ok(!R.GRILLES[2].some(([c, l]) => c * l > 24), "Duo : 24 cartes au plus (12 couleurs)");
+});

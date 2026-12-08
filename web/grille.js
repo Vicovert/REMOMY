@@ -2,9 +2,12 @@
    Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() }) */
 "use strict";
 (function () {
-  const { h, ecran, entete, mmss, ajouterNettoyage } = Socle.dom;
+  const { h, ecran, entete, mmss, icone, ajouterNettoyage } = Socle.dom;
   const APERCU_MS = 1000, ECHEC_MS = 1000, RETOURNEMENT_MS = 300, MELANGE_MS = 1200;
-  const ECART = 8;
+  const ECART = 8, CARTE_MAX = 96;   // taille d'une carte à 100 % (réduite si l'écran est trop petit)
+  const cfgJeu = Socle.configJeu("remomy");
+  // taille de la grille réglable en jeu (− 100 % +), comme dans SMOUT : de 60 % à 160 %
+  Remomy.lireZoom = () => { const z = +cfgJeu.lire().zoom; return z ? Math.max(0.6, Math.min(1.6, z)) : 1; };
 
   // emplacement de départ (cartes rangées) de chaque carte : la carte i prend une place k où la couleur rangée est la sienne
   function permutationRangee(n, c, l, cases) {
@@ -39,9 +42,11 @@
     });
     elGrille.append(...boutons);
 
+    const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
+    const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
     const demanderQuitter = () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const page = ecran(
-      entete("", demanderQuitter, null, "Solo"),
+      entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), "Solo"),
       h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
       zone);
     page.classList.add("page-jeu");
@@ -52,10 +57,11 @@
     const place = p => { const x = p % colonnes, y = Math.floor(p / colonnes); return transpose ? [y, x] : [x, y]; };
     const coord = p => { const [x, y] = place(p); return [x * (s + ECART), y * (s + ECART)]; };
     function disposer() {
-      const larg = zone.clientWidth, haut = zone.clientHeight;
+      const cs = getComputedStyle(zone), larg = zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), haut = zone.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       transpose = (larg >= haut) !== (colonnes >= lignes) && colonnes !== lignes;
       dc = transpose ? lignes : colonnes; dr = transpose ? colonnes : lignes;
-      s = Math.max(16, Math.floor(Math.min((larg - ECART * (dc - 1)) / dc, (haut - ECART * (dr - 1)) / dr)));
+      const tient = Math.min((larg - ECART * (dc - 1)) / dc, (haut - ECART * (dr - 1)) / dr);
+      s = Math.max(16, Math.floor(Math.min(tient, CARTE_MAX) * Remomy.lireZoom()));
       elGrille.style.width = dc * s + (dc - 1) * ECART + "px"; elGrille.style.height = dr * s + (dr - 1) * ECART + "px";
       elGrille.style.setProperty("--s", s + "px");
       boutons.forEach((b, i) => { const [x, y] = coord(i); b.style.left = x + "px"; b.style.top = y + "px"; });
