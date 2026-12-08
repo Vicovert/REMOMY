@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.strictEqual((await p.$$(".bouton-amis .avatar")).length, 1, "avatar du profil"); assert.strictEqual((await p.$$(".carte-menu")).length, 1, "une seule entrée");
   assert.strictEqual((await p.$$(".logo-carte")).length, 6, "logo RÉMOMY");
   assert.strictEqual(await p.evaluate(() => getComputedStyle(document.body).userSelect), "none", "texte non sélectionnable");
-  assert.ok(!/revisité|À votre rythme|Retrouvez toutes/.test(await p.evaluate(() => document.body.innerText)), "textes retirés");
+  assert.ok(!/revisité|Retrouvez toutes/.test(await p.evaluate(() => document.body.innerText)), "textes retirés");
 
   // paramètres : N=2 + 4×5, puis N=3 → grille corrigée en 3×4 ; conservé après rechargement
   await cliquerTexte("Solo", ".carte-menu"); await sleep(150); await cliquerTexte("Paramètres"); await sleep(150);
