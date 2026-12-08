@@ -123,7 +123,7 @@
   /* ---- démarrage */
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
-    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo,
+    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, synchro: ["remomy_stats"],
       entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" }],
       statistiques });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
