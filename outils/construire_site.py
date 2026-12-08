@@ -63,4 +63,5 @@ def main():
     ecrire_sw(sortie, version)
     print("site construit dans", sortie, "(version " + version + ")")
 
-main()
+if __name__ == "__main__":
+    main()

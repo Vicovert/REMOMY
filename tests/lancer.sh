@@ -1,11 +1,15 @@
 #!/bin/bash
 # Usage : tests/lancer.sh [logique|web|themes]   (sans argument : tout)
-# Le socle vient de $SOCLE_DIR, sinon du commit de socle.lock (voir outils/construire_site.py).
+# Le socle vient de $SOCLE_DIR (obligatoire pour les tests des règles et du multijoueur : faux serveur Firebase du socle),
+# sinon du commit de socle.lock pour la construction du site (voir outils/construire_site.py).
 set -e
 cd "$(dirname "$0")/.."
 G="${1:-tout}"
 CHROME="${CHROME:-/usr/bin/google-chrome}"; export CHROME
-if [ "$G" = "tout" ] || [ "$G" = "logique" ]; then node --test tests/*.test.js; fi
+if [ "$G" = "tout" ] || [ "$G" = "logique" ]; then
+  node --test tests/*.test.js; python3 tests/test_fusion_regles.py
+  python3 outils/regles.py ${SOCLE_DIR:+--socle "$SOCLE_DIR"} --verifier
+fi
 if [ "$G" = "tout" ] || [ "$G" = "web" ] || [ "$G" = "themes" ]; then
   python3 outils/construire_site.py _site ${SOCLE_DIR:+--socle "$SOCLE_DIR"} >/dev/null
   [ -d tests/node_modules ] || (cd tests && npm install --silent)

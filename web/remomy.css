@@ -27,9 +27,9 @@
 .stat .v { font-family: var(--f-chiffres); font-weight: 700; line-height: 1.1; }
 .historique { display: grid; grid-template-columns: auto auto 1fr auto auto; gap: 3px 18px; font-size: 14px; }
 .historique .r { display: contents; }
-.page-parametres .rg-seg button { min-width: 44px; padding: 8px 12px; }
-.page-parametres .rg-l.dessous .rg-seg { width: 100%; }
-.page-parametres .rg-l.dessous .rg-seg button { flex: 1; }
+.page-parametres .rg-seg button, .reglages-salon .rg-seg button { min-width: 44px; padding: 8px 12px; }
+.page-parametres .rg-l.dessous .rg-seg, .reglages-salon .rg-l.dessous .rg-seg { width: 100%; }
+.page-parametres .rg-l.dessous .rg-seg button, .reglages-salon .rg-l.dessous .rg-seg button { flex: 1; }
 .valeur-stat { font-family: var(--f-chiffres); font-weight: 700; font-size: 18px; }
 
 /* une seule petite carte (Paramètres) : l'icône à gauche, le texte à côté, comme « Jouer » */
@@ -39,3 +39,27 @@
   .menu-ligne.petites.seule .carte-menu .t { font-size: 22px; }
   .menu-ligne.petites.seule .carte-menu .s { font-size: 14px; margin-top: 3px; }
 }
+
+/* multijoueur (aperçu validé par Victor le 08/12/2026) : à qui le tour, temps du tour, joueurs et points */
+.mj-barre { padding: 6px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+.mj-tour { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.mj-tour .qui { font-family: var(--f-titre); font-size: 26px; line-height: 1.05; flex: 1; min-width: 0; }
+.mj-tour .temps { font-family: var(--f-chiffres); font-weight: 700; font-size: 26px; min-width: 56px; text-align: right; }
+.mj-jauge { height: 6px; border-radius: 3px; background: var(--tuile); overflow: hidden; }
+.mj-jauge > div { height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .25s linear; }
+.mj-joueurs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.mj-joueurs::-webkit-scrollbar { display: none; }
+.mj-j { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--panneau); flex: none; }
+.mj-j .n { font-weight: 600; font-size: 14px; }
+.mj-j .p { font-family: var(--f-chiffres); font-weight: 700; font-size: 17px; margin-left: 2px; }
+.mj-j.actif { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panneau)); }
+.mj-j.deco { opacity: .55; }
+@media (min-width: 900px) { .mj-barre { max-width: 900px; margin: 0 auto; width: 100%; } }
+.mj-classement { display: flex; flex-direction: column; gap: 8px; width: min(440px, 92vw); }
+.mj-ligne { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 14px; background: var(--panneau); text-align: left; }
+.mj-ligne.moi { box-shadow: inset 0 0 0 2px var(--accent); }
+.mj-ligne .rang { font-family: var(--f-chiffres); font-weight: 700; font-size: 20px; width: 26px; text-align: center; color: var(--texte2); }
+.mj-ligne .n { font-weight: 600; font-size: 17px; flex: 1; min-width: 0; }
+.mj-ligne .p { font-family: var(--f-chiffres); font-weight: 700; font-size: 19px; }
+.reglages-salon .rg-carte { background: var(--fond); }
+.reglages-salon .rg-gt:first-child { margin-top: 0; }

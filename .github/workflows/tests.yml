@@ -12,9 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - id: socle
+        run: echo "commit=$(python3 -c "import json;print(json.load(open('socle.lock'))['commit'])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { repository: Vicovert/SOCLE_JEUX, ref: "${{ steps.socle.outputs.commit }}", path: socle_jeux }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: tests/lancer.sh logique
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: SOCLE_DIR=socle_jeux tests/lancer.sh logique
   web:
     runs-on: ubuntu-latest
     steps:

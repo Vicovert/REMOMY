@@ -21,10 +21,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await ouvrirAccueil(); await p.evaluate(() => localStorage.clear()); await ouvrirAccueil();
 
-  // accueil : « Solo » seul (pas encore de multijoueur), avatar du profil et des amis
+  // accueil : « Solo » et « Multijoueur », avatar du profil et des amis
   let t = await texte();
-  assert.ok(t.includes("Solo"), "Solo"); assert.ok(!/multijoueur/i.test(t), "pas de multijoueur"); assert.ok(!/amis/i.test(t), "pas d'amis");
-  assert.strictEqual((await p.$$(".bouton-amis .avatar")).length, 1, "avatar du profil"); assert.strictEqual((await p.$$(".carte-menu")).length, 1, "une seule entrée");
+  assert.ok(t.includes("Solo"), "Solo"); assert.ok(/Multijoueur/.test(t), "multijoueur"); assert.ok(!/amis/i.test(t), "pas d'amis");
+  assert.strictEqual((await p.$$(".bouton-amis .avatar")).length, 1, "avatar du profil"); assert.strictEqual((await p.$$(".carte-menu")).length, 2, "deux entrées");
   assert.strictEqual((await p.$$(".logo-carte")).length, 6, "logo RÉMOMY");
   assert.strictEqual(await p.evaluate(() => getComputedStyle(document.body).userSelect), "none", "texte non sélectionnable");
   assert.ok(!/revisité|Retrouvez toutes/.test(await p.evaluate(() => document.body.innerText)), "textes retirés");

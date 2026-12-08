@@ -61,11 +61,63 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
     stats() { return { ...this.s }; }
   }
 
+  /* multijoueur : chaque appareil rejoue le même journal de coups (écrit dans le salon, dans l'ordre) et obtient la même partie.
+     Entrée : { y: "c", j, i, t } (le joueur j retourne la carte i) ou { y: "p", j, v, t } (le tour passe de j à v : tour raté,
+     temps dépassé, joueur parti). t : heure du serveur (ms). Une entrée incohérente (pas son tour…) est ignorée. */
+  const ECHEC_MS = 1000, TOUR_MS = 15000;
+  class PartieMulti {
+    constructor({ n, colonnes, lignes, cases, ordre, debutMs = 0 }) {
+      this.p = new Partie({ n, colonnes, lignes, cases });
+      this.ordre = [...ordre]; this.actif = this.ordre[0] || null;
+      this.points = Object.fromEntries(this.ordre.map(u => [u, 0]));
+      this.debutMs = debutMs; this.delaiDebut = 0;   // délai de l'animation de début (le premier tour commence après)
+      this.segment = null;                            // début du tour en cours (ou depuis la dernière série trouvée)
+      this.tDernier = null;                           // heure du dernier coup appliqué
+    }
+    appliquer(e) {
+      const ignore = { action: "ignore", cartes: [], fin: false };
+      if (!e || e.j !== this.actif || this.fin()) return ignore;
+      if (e.y === "c") {
+        const r = this.p.retourner(e.i);
+        if (r.action === "ignore") return r;
+        this.tDernier = e.t;
+        if (r.action === "trouve") { this.points[e.j] = (this.points[e.j] || 0) + 1; this.segment = e.t; }
+        return r;
+      }
+      if (e.y === "p") {
+        if (!this.ordre.includes(e.v)) return ignore;
+        if (this.p.bloquee || this.p.tour.length) this.p.recacher();
+        this.actif = e.v; this.segment = e.t; this.tDernier = e.t;
+        return { action: "passe", cartes: [], fin: false };
+      }
+      return ignore;
+    }
+    // heure (ms, serveur) à laquelle le tour doit passer : 1 s après un tour raté, sinon 15 s après le début du tour
+    echeance() {
+      if (this.p.bloquee) return this.tDernier + ECHEC_MS;
+      return (this.segment === null ? this.debutMs + this.delaiDebut : this.segment) + TOUR_MS;
+    }
+    // joueur suivant dans l'ordre (en boucle) parmi ceux pour qui present(uid) est vrai ; personne d'autre : le joueur actif
+    suivant(present) {
+      const k = this.ordre.indexOf(this.actif);
+      for (let d = 1; d <= this.ordre.length; d++) { const u = this.ordre[(k + d) % this.ordre.length]; if (u !== this.actif && present(u)) return u; }
+      return this.actif;
+    }
+    fin() { return this.p.s.seriesTrouvees === this.p.s.seriesTotal; }
+    // du plus de points au moins ; même nombre de points = même rang (égalité)
+    classement() {
+      const l = this.ordre.map(uid => ({ uid, points: this.points[uid] || 0 })).sort((a, b) => b.points - a.points);
+      l.forEach((x, i) => { x.rang = i && x.points === l[i - 1].points ? l[i - 1].rang : i + 1; });
+      return l;
+    }
+  }
+
   // palette validée par Victor (08/12/2026) : 12 couleurs, écart minimal ΔE2000 11,6 (9,3 pour un daltonien)
   const COULEURS_CARTES = ["#CC79A7","#AAFF66","#117733","#6600CC","#882255","#999933","#33BBEE","#EE3377","#BBBBBB","#0077BB","#332288","#AA4499"];
 
   Remomy.COULEURS_CARTES = COULEURS_CARTES;
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
+  Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS;
 })();
 if (typeof module !== "undefined") module.exports = Remomy;

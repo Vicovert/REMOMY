@@ -125,8 +125,9 @@
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
     Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, synchro: ["remomy_stats"],
-      entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" }],
-      statistiques });
+      entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" },
+        { titre: "Multijoueur", sousTitre: "Chacun son tour", action: () => Socle.Salons.accueil(), classe: ".multi" }],
+      statistiques, multi: Remomy.multi });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
     if (direct) Remomy.ecranPartie({ n: +(q.get("n") || 2), colonnes: +q.get("c"), lignes: +(q.get("l") || 4), animation: q.get("anim") !== "0",
       surFin: r => document.body.setAttribute("data-fin", JSON.stringify(r)), surQuitter: menuSolo });

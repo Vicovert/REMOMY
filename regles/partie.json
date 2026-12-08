@@ -1,0 +1,14 @@
+{
+  "log": {
+    "$k": {
+      ".write": "auth != null && !data.exists() && root.child('remomy/lobbies/' + $code + '/players/' + auth.uid).exists() && root.child('remomy/lobbies/' + $code + '/status').val() === 'playing' && (newData.child('y').val() !== 'c' || newData.child('j').val() === auth.uid)",
+      ".validate": "$k.matches(/^[0-9]{5}$/) && newData.hasChildren(['y', 'j', 't'])",
+      "y": { ".validate": "newData.val() === 'c' || newData.val() === 'p'" },
+      "j": { ".validate": "newData.isString() && newData.val().length <= 40" },
+      "i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100" },
+      "v": { ".validate": "newData.isString() && newData.val().length <= 40" },
+      "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+      "$autre": { ".validate": false }
+    }
+  }
+}

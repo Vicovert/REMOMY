@@ -75,3 +75,60 @@ test("grandes_grilles : jusqu'à 36 cartes en Trio, 48 en Quatro, toujours 12 co
   assert.ok(a(4, 4, 8) && a(4, 6, 8), "Quatro : 4×8 et 6×8");
   assert.ok(!R.GRILLES[2].some(([c, l]) => c * l > 24), "Duo : 24 cartes au plus (12 couleurs)");
 });
+
+/* ---- multijoueur : journal des coups rejoué par chaque appareil */
+const multi = (ordre = ["A", "B", "C"]) => { const cases = [0, 0, 1, 1, 2, 2]; return new R.PartieMulti({ n: 2, colonnes: 3, lignes: 2, cases, ordre, debutMs: 1000 }); };
+const c = (j, i, t = 2000) => ({ y: "c", j, i, t }), pas = (j, v, t = 3000) => ({ y: "p", j, v, t });
+
+test("multi : série trouvée = 1 point et le joueur rejoue", () => {
+  const m = multi();
+  assert.strictEqual(m.actif, "A");
+  assert.strictEqual(m.appliquer(c("A", 0)).action, "attente");
+  assert.strictEqual(m.appliquer(c("A", 1, 2500)).action, "trouve");
+  assert.deepStrictEqual(m.points, { A: 1, B: 0, C: 0 }); assert.strictEqual(m.actif, "A"); assert.strictEqual(m.segment, 2500, "le temps repart");
+});
+test("multi : tour raté → cartes visibles jusqu'au passage, puis au suivant", () => {
+  const m = multi();
+  m.appliquer(c("A", 0)); assert.strictEqual(m.appliquer(c("A", 2, 2200)).action, "rate");
+  assert.ok(m.p.bloquee); assert.strictEqual(m.tDernier, 2200);
+  assert.strictEqual(m.appliquer(c("A", 3)).action, "ignore", "bloqué jusqu'au passage");
+  assert.strictEqual(m.appliquer(pas("A", "B")).action, "passe");
+  assert.strictEqual(m.actif, "B"); assert.strictEqual(m.p.etat(0), "cachee"); assert.ok(!m.p.bloquee);
+});
+test("multi : coups ignorés hors de son tour ; passage seulement depuis le joueur actif", () => {
+  const m = multi();
+  assert.strictEqual(m.appliquer(c("B", 0)).action, "ignore");
+  assert.strictEqual(m.appliquer(pas("B", "C")).action, "ignore");
+  assert.strictEqual(m.appliquer(pas("A", "Z")).action, "ignore", "vers un joueur hors de la partie");
+  assert.strictEqual(m.appliquer({ y: "x", j: "A" }).action, "ignore");
+  assert.strictEqual(m.actif, "A");
+});
+test("multi : temps dépassé en plein tour → cartes du tour recachées", () => {
+  const m = multi(); m.appliquer(c("A", 0)); m.appliquer(pas("A", "B"));
+  assert.strictEqual(m.p.etat(0), "cachee"); assert.strictEqual(m.actif, "B");
+});
+test("multi : joueur suivant parmi les présents, dans l'ordre, en boucle", () => {
+  const m = multi(["A", "B", "C", "D"]);
+  assert.strictEqual(m.suivant(() => true), "B");
+  assert.strictEqual(m.suivant(u => u !== "B"), "C");
+  m.appliquer(pas("A", "D"));
+  assert.strictEqual(m.suivant(() => true), "A");
+  assert.strictEqual(m.suivant(u => u === "D"), "D", "seul présent : il continue");
+});
+test("multi : fin, classement et égalité", () => {
+  const m = multi(["A", "B"]);
+  m.appliquer(c("A", 0)); m.appliquer(c("A", 1)); m.appliquer(c("A", 2)); m.appliquer(c("A", 4)); m.appliquer(pas("A", "B"));
+  m.appliquer(c("B", 2)); m.appliquer(c("B", 3)); assert.ok(!m.fin());
+  m.appliquer(c("B", 4)); assert.strictEqual(m.appliquer(c("B", 5)).fin, true); assert.ok(m.fin());
+  assert.deepStrictEqual(m.classement(), [{ uid: "B", points: 2, rang: 1 }, { uid: "A", points: 1, rang: 2 }]);
+  const e = multi(["A", "B"]); e.appliquer(c("A", 0)); e.appliquer(c("A", 1)); e.appliquer(c("A", 2)); e.appliquer(c("A", 4)); e.appliquer(pas("A", "B"));
+  e.appliquer(c("B", 2)); e.appliquer(c("B", 3));
+  assert.deepStrictEqual(e.classement().map(x => x.rang), [1, 1], "égalité : même rang");
+});
+test("multi : échéance du tour (15 s), plus l'animation au premier tour ; 1 s après un tour raté", () => {
+  const m = multi(); m.delaiDebut = 2500;
+  assert.strictEqual(m.echeance(), 1000 + 2500 + 15000);
+  m.appliquer(c("A", 0, 4000)); assert.strictEqual(m.echeance(), 1000 + 2500 + 15000, "une carte ne relance pas le temps");
+  m.appliquer(c("A", 2, 5000)); assert.strictEqual(m.echeance(), 5000 + R.ECHEC_MS);
+  m.appliquer(pas("A", "B", 6200)); assert.strictEqual(m.echeance(), 6200 + 15000);
+});
