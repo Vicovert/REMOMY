@@ -2,10 +2,11 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
-## 1.0 — en préparation
+## 1.0 — en ligne (08/12/2026)
 - Socle visuel commun (`SOCLE_JEUX`) : thèmes, menus, composants repris de SMOUT.
 - Solo : grille de couleurs, 2/3/4 cartes identiques, animation de début (désactivable), chronomètre,
   résultats et statistiques locales.
+- Duo / Trio / Quatro (2, 3 ou 4 cartes identiques), grilles de 3×4 à 6×8, taille de la grille réglable en jeu.
 
 ## Plus tard
 - 2.x : socle en ligne (compte, amis, profil, présence).
