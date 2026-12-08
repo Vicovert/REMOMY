@@ -52,6 +52,18 @@ const PAGES = [
   ["résultats", () => Remomy.resultats({ tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" })],
   ["statistiques", () => { localStorage.remomy_stats = JSON.stringify({ parties: [{ tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" }, Object.assign({}, { tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" }, { n: 3, colonnes: 3, lignes: 4, tempsMs: 61000 })] }); Remomy.ecranStats(); }],
   ["réglages", () => Socle.reglages()],
+  ["multijoueur", () => Socle.Salons.accueil()],
+  ["salon (hôte)", () => { const M = Socle.Salons, t = Date.now(); Socle.FB.uid = "u1"; M.lobby = "4821"; M.spectateur = false; M.visible = true;
+    M.reglages = { n: 2, colonnes: 4, lignes: 4, animation: false, graine: 5, ordre: ["u1", "u2", "u3"], debut: Socle.FB.maintenant(), host_id: "u1", version: "1" };
+    M.lireSalon = async () => ({ status: "waiting", settings: M.reglages, players: { u1: { name: "LEA", last_seen: t, arrivee: 1 }, u2: { name: "BOB", last_seen: t, arrivee: 2 }, u3: { name: "CAM", last_seen: t - 60000, arrivee: 3 } } }); M.salon(); }],
+  ["salon (invité)", () => { const M = Socle.Salons, t = Date.now(); Socle.FB.uid = "u1"; M.lobby = "4821"; M.spectateur = false; M.visible = true;
+    M.reglages = { n: 2, colonnes: 4, lignes: 4, animation: false, graine: 5, ordre: ["u1", "u2", "u3"], debut: Socle.FB.maintenant(), host_id: "u2", version: "1" };
+    M.lireSalon = async () => ({ status: "waiting", settings: M.reglages, players: { u1: { name: "LEA", last_seen: t, arrivee: 1 }, u2: { name: "BOB", last_seen: t, arrivee: 2 }, u3: { name: "CAM", last_seen: t - 60000, arrivee: 3 } } }); M.salon(); }],
+  ["partie multijoueur", () => { const M = Socle.Salons, t = Date.now(); Socle.FB.uid = "u1"; M.lobby = "4821"; M.spectateur = false; M.visible = true;
+    M.reglages = { n: 2, colonnes: 4, lignes: 4, animation: false, graine: 5, ordre: ["u1", "u2", "u3"], debut: Socle.FB.maintenant(), host_id: "u1", version: "1" };
+    M.lireSalon = async () => ({ status: "playing", settings: M.reglages, players: { u1: { name: "LEA", last_seen: t, arrivee: 1 }, u2: { name: "BOB", last_seen: t, arrivee: 2 }, u3: { name: "CAM", last_seen: t - 60000, arrivee: 3 } } }); Remomy.multi.partie(); }],
+  ["résultats multijoueur", () => { Socle.FB.uid = "u1"; const pm = new Remomy.PartieMulti({ n: 2, colonnes: 4, lignes: 4, cases: Remomy.tirer(2, 4, 4), ordre: ["u1", "u2", "u3"] });
+    pm.points = { u1: 4, u2: 3, u3: 1 }; Socle.Salons.lobby = ""; Remomy.resultatsMulti(pm, { u1: "LEA", u2: "BOB", u3: "CAM" }, ["u1", "u2", "u3"]); }],
 ];
 (async () => {
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox"] });

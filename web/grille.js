@@ -1,5 +1,7 @@
 /* REMOMY — affichage de la grille : cartes qui se retournent, mélange visuel, chronomètre.
-   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() }) */
+   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() })
+   Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
+   l'écran remplit multi.api = { partie, afficher(), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
 (function () {
   const { h, ecran, entete, mmss, icone, ajouterNettoyage } = Socle.dom;
@@ -16,13 +18,13 @@
     return cases.map(col => libres.get(col).shift());
   }
 
-  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter }) {
+  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter, cases: imposees, partie: imposee, multi }) {
     const params = new URLSearchParams(location.search), test = params.get("test") === "1";
     const rapide = test && params.get("rapide") === "1", k = rapide ? 0.1 : 1;
     const ms = v => Math.round(v * k);
     const rnd = hasard || (test && params.get("graine") ? Remomy.aleatoire(+params.get("graine")) : Math.random);
-    const cases = Remomy.tirer(n, colonnes, lignes, rnd);
-    const partie = new Remomy.Partie({ n, colonnes, lignes, cases });
+    const cases = imposees ? [...imposees] : Remomy.tirer(n, colonnes, lignes, rnd);
+    let partie = imposee || new Remomy.Partie({ n, colonnes, lignes, cases });
     const depart = permutationRangee(n, colonnes, lignes, cases);
     const total = cases.length;
 
@@ -44,10 +46,10 @@
 
     const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
     const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
-    const demanderQuitter = () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
+    const demanderQuitter = multi ? multi.quitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const page = ecran(
-      entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), "Solo"),
-      h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
+      entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : "Solo"),
+      multi ? multi.barre : h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
       zone);
     page.classList.add("page-jeu");
     Socle.enJeu = true; Socle.quitterJeu = demanderQuitter;   // le retour du téléphone passe par la même confirmation
@@ -79,6 +81,7 @@
     function demarrerChrono() { t0 = performance.now(); horloge = setInterval(majChrono, 250); }
 
     function cliquer(i) {
+      if (multi) { if (!anim) multi.clic(i); return; }
       if (anim || fini) return;
       const r = partie.retourner(i);
       if (r.action === "ignore") return;
@@ -104,18 +107,20 @@
 
     function lancer() {
       disposer();
-      if (!animation) { anim = false; afficher(); demarrerChrono(); return; }
+      const partir = () => { anim = false; afficher(); if (multi) { if (multi.pret) multi.pret(); } else demarrerChrono(); };
+      if (!animation) { partir(); return; }
       // 1. cartes face visible, rangées dans l'ordre
       boutons.forEach((b, i) => { const [x0, y0] = coord(depart[i]), [x1, y1] = coord(i); b.style.transform = `translate(${x0 - x1}px,${y0 - y1}px)`; b.dataset.etat = "visible"; });
       attendre(() => {
         boutons.forEach(b => { b.dataset.etat = "cachee"; });                                   // 2. retournement
         attendre(() => { melanger(); boutons.forEach(b => { b.style.transform = ""; });         // 3. mélange visuel
-          attendre(() => { anim = false; afficher(); demarrerChrono(); }, ms(MELANGE_MS)); }, ms(RETOURNEMENT_MS));
+          attendre(partir, ms(MELANGE_MS)); }, ms(RETOURNEMENT_MS));
       }, ms(APERCU_MS));
     }
 
     ajouterNettoyage(() => { minuteurs.forEach(clearTimeout); clearInterval(horloge); ro.disconnect(); removeEventListener("resize", disposer); });
     if (test) window.REMOMY_TEST = { cases: [...cases], partie, rapide };
+    if (multi) multi.api = { get partie() { return partie; }, afficher, attendre, ms, remplacer: p => { partie = p; afficher(); }, get anim() { return anim; } };
     lancer();
   }
 

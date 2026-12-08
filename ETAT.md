@@ -5,14 +5,15 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 08/12/2026**
 
 ## En ligne
-- **RÉMOMY 1.6** (solo, appli installable, compte, pseudo et amis communs aux jeux) : https://vicovert.github.io/REMOMY/
-  (déployé et vérifié le 08/12/2026, release GitHub « 1.6 »). Socle 1.3 : commit `fd64aa4` de `SOCLE_JEUX`.
+- **RÉMOMY 1.7** (solo, multijoueur chacun son tour dans les salons du socle, appli installable, compte, pseudo et amis
+  communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.7 »). Socle 1.4 : commit `c867a6e` de `SOCLE_JEUX`.
+- Règles Firebase `/remomy` publiées en fusion par REMOMY (workflow « Règles Firebase »).
 - Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
 - Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
 
 ## En cours
-- Phase 2 faite côté socle et RÉMOMY. Reste : passage de SMOUT sur `/socle` (par l'agent SMOUT, prompt dans
-  `docs/prompts/smout-passage-socle.md`), puis phase 3 (multijoueur).
+- Phase 3 (multijoueur) : étape 1 faite (module Salons du socle 1.4 + multijoueur de RÉMOMY 1.7). Pas encore essayé
+  avec de vrais joueurs. Étape 5 : prompt à l'agent SMOUT pour adopter les modules du socle.
 
 ## À faire par Victor
 - [x] GitHub Pages en « GitHub Actions », branche par défaut `main`, `main` autorisée sur l'environnement github-pages.
