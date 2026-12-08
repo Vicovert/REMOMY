@@ -25,7 +25,7 @@
   /* ---- logo : six cartes de couleur */
   function logo() {
     const C = Remomy.COULEURS_CARTES;
-    return h("div.logo-remomy", {}, ...[..."REMOMY"].map((lettre, i) => { const col = C[[0, 6, 2, 7, 3, 9][i]];
+    return h("div.logo-remomy", {}, ...[..."RÉMOMY"].map((lettre, i) => { const col = C[[0, 6, 2, 7, 3, 9][i]];
       return h("div.logo-carte", { style: { background: col, color: Socle.couleurs.contraste(col, "#ffffff", "#14182a") } }, lettre); }));
   }
 
@@ -41,14 +41,13 @@
   /* ---- menu solo : titre en cartes, grand bouton « Jouer », puis Paramètres (comme le menu Solo de SMOUT) */
   function menuSolo() {
     const c = Remomy.config();
-    const carte = (cls, ico, t, sous, f) => h("button.carte-menu" + cls, { onclick: f }, h("span.ico", { html: svg(ico) }), h("div", {}, h("div.t", {}, t), h("div.s", {}, sous)));
+    const carte = (cls, ico, t, sous, f) => h("button.carte-menu" + cls, { onclick: f }, h("span.ico", { html: svg(ico) }), h("div", {}, h("div.t", {}, t), sous ? h("div.s", {}, sous) : null));
     const titre = h("div.logo-remomy.titre-solo", {}, ...[..."SOLO"].map((ch, i) => { const k = i % 2 ? "mal" : "bien";
       return h("div.logo-carte", { style: { background: `var(--${k})`, color: `var(--sur-${k})`, width: tailleTitre() } }, ch); }));
     ecran(entete("", Socle.accueil),
       h("div.centre", { style: { flex: 1, justifyContent: "safe center", gap: "12px", padding: "0 0 40px" } },
         titre,
-        h("div.t2", { style: { fontSize: "18px", margin: "6px 0 14px", textAlign: "center" } }, "À votre rythme"),
-        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "Retrouvez toutes les paires", lancerPartie)),
+        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "", lancerPartie)),
         h("div.menu-ligne.petites.seule", {}, carte(".params", "engrenage", "Paramètres", resume(c), parametres))));
   }
   Socle.nommerEcran(menuSolo, "Solo");
@@ -124,7 +123,7 @@
   /* ---- démarrage */
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
-    Socle.demarrer({ id: "remomy", nom: "REMOMY", version: VERSION, slogan: "Le Memory revisité.", logo,
+    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo,
       entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" }],
       statistiques });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
