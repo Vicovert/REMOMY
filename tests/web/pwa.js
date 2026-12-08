@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // manifeste : lié dans la page, complet, avec des icônes qui existent et ont la bonne taille
   assert.ok(await p.$('link[rel="manifest"]'), "manifeste lié"); assert.ok(await p.$('link[rel="apple-touch-icon"]'), "icône iPhone liée");
   const m = await p.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
-  assert.strictEqual(m.name, "REMOMY"); assert.strictEqual(m.display, "standalone"); assert.ok(m.start_url && m.scope && m.theme_color && m.background_color, "champs du manifeste");
+  assert.strictEqual(m.name, "RÉMOMY"); assert.strictEqual(m.display, "standalone"); assert.ok(m.start_url && m.scope && m.theme_color && m.background_color, "champs du manifeste");
   assert.ok(m.icons.some(i => i.sizes === "192x192") && m.icons.some(i => i.sizes === "512x512") && m.icons.some(i => i.purpose === "maskable"), "icônes 192, 512 et maskable");
   for (const i of m.icons.concat([{ src: "icones/apple-touch-icon.png", sizes: "180x180" }])) {
     const d = await p.evaluate(async src => { const r = await fetch(src); if (!r.ok) return null; const bm = await createImageBitmap(await r.blob()); return bm.width + "x" + bm.height; }, i.src);

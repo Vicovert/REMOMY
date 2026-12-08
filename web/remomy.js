@@ -25,7 +25,7 @@
   /* ---- logo : six cartes de couleur */
   function logo() {
     const C = Remomy.COULEURS_CARTES;
-    return h("div.logo-remomy", {}, ...[..."REMOMY"].map((lettre, i) => { const col = C[[0, 6, 2, 7, 3, 9][i]];
+    return h("div.logo-remomy", {}, ...[..."RÉMOMY"].map((lettre, i) => { const col = C[[0, 6, 2, 7, 3, 9][i]];
       return h("div.logo-carte", { style: { background: col, color: Socle.couleurs.contraste(col, "#ffffff", "#14182a") } }, lettre); }));
   }
 
@@ -124,7 +124,7 @@
   /* ---- démarrage */
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
-    Socle.demarrer({ id: "remomy", nom: "REMOMY", version: VERSION, slogan: "Le Memory revisité.", logo,
+    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, slogan: "Le Memory revisité.", logo,
       entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" }],
       statistiques });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
