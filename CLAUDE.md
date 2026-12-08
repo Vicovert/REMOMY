@@ -147,6 +147,10 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   écrit `version.json`, ajoute `?v=<version>` aux liens.
 - `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu. On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
+- Multijoueur (1.7) : `web/multi.js` (panneau de réglages du salon, partie, résultats ; salons = `Socle.Salons` du socle),
+  `Remomy.PartieMulti` dans `logique.js` (rejoue le journal des coups `lobbies/<code>/partie/log`).
+- Règles Firebase : `regles/partie.json` → `outils/regles.py` (génère/vérifie `database.rules.json`, clé `remomy` seule, via
+  `regles_jeu.py` du socle) ; publication en fusion par `outils/publier_regles.py` (workflow « Règles Firebase », sur `main`).
 - Appli installable : `web/manifest.webmanifest`, `web/icones/` (dessinées par `outils/faire_icones.js`, option B),
   `sw.js` généré à la construction du site (cache de tous les fichiers, version.json toujours en ligne).
 
