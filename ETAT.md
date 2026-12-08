@@ -15,6 +15,9 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 - Phase 3 (multijoueur) : étape 1 faite (module Salons du socle 1.4 + multijoueur de RÉMOMY 1.7). Pas encore essayé
   avec de vrais joueurs. Étape 5 : prompt à l'agent SMOUT (`docs/prompts/smout-adoption-socle.md`, donné à Victor). Étapes 3 et 4 du plan (invitations, classements, statistiques dans le socle) pas commencées.
 
+- Socle 1.5 (demandé par l'agent SMOUT) : prêt en local dans `/home/user/socle_jeux` (branche `travail-1.5`, commit `ea8ec95`), tests verts
+  en local (socle15, compte, écrans), PAS poussé : attente du feu vert de Victor. Avis sur les salons de SMOUT : `docs/avis-salons-smout.md`.
+
 ## À faire par Victor
 - [x] GitHub Pages en « GitHub Actions », branche par défaut `main`, `main` autorisée sur l'environnement github-pages.
 - [x] Mettre `main` comme branche par défaut de `SOCLE_JEUX`.
