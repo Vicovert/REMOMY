@@ -52,7 +52,7 @@ par chaque futur jeu.
   `https://vicovert.github.io/SOCLE/`. Chaque version majeure est servie à part : `/v1/socle.js`,
   `/v1/socle.css`. Une correction dans `v1` profite à tous les jeux ; un changement incompatible crée `v2`
   (les jeux passent à `v2` quand ils sont prêts).
-- **REMOMY** : ce dépôt, site `https://vicovert.github.io/REMOMY/`. `index.html` charge le socle `v1`, puis
+- **REMOMY** : ce dépôt (public, vérifié le 08/12/2026), site `https://vicovert.github.io/REMOMY/`. `index.html` charge le socle `v1`, puis
   `remomy.js` et `remomy.css`.
 - Pendant le développement et dans les tests, REMOMY peut charger une copie locale du socle (même code),
   pour ne pas dépendre du site en ligne.
@@ -69,6 +69,11 @@ par chaque futur jeu.
   quel jeu.
 - Règles de `/socle` et leur publication en fusion (workflow + script, secret `FIREBASE_SA` dans le dépôt
   socle).
+- **Stockage local** (choix de Claude) : tous les sites sont sur `vicovert.github.io`, donc partagent le
+  stockage du navigateur. Le socle range sa session et ses réglages communs (thème, pseudo) sous des clés
+  `socle_*` : connexion et thème partagés automatiquement entre les jeux branchés sur le socle. Il ne lit
+  **jamais** les clés de SMOUT (`smout_config`…) : pas de dépendance à un format que seul l'agent SMOUT fait
+  évoluer. Un joueur se connecte donc une fois dans REMOMY même s'il l'est déjà dans SMOUT (même compte).
 - Le socle ne connaît aucun jeu : un jeu s'y enregistre (`Socle.demarrer({ jeu: "remomy", nom: "REMOMY", … })`).
 
 ### Contenu de REMOMY
@@ -119,7 +124,7 @@ par chaque futur jeu.
 
 ### Multijoueur (premier mode)
 - Salon comme dans SMOUT (créer, rejoindre par code, salon privé ou visible, hôte, réglages du salon,
-  liste des joueurs, lancer la partie). L'hôte choisit la grille, N et l'animation.
+  liste des joueurs, lancer la partie). L'hôte choisit la grille, N et l'animation. 8 joueurs au plus par salon (comme SMOUT).
 - Même grille pour tous, même tirage (fait par l'hôte au lancement, écrit dans le salon).
 - Chacun son tour : le joueur actif retourne ses cartes ; tous voient ses retournements en direct.
 - **Série trouvée : +1 point et le joueur rejoue.** Tour raté : la main passe au joueur suivant.
