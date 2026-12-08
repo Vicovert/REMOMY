@@ -1,5 +1,6 @@
 # Leçons apprises
 
+- 08/12/2026 : en multijoueur, ne jamais faire passer le tour dès qu'un joueur disparaît de la liste : un rechargement de page le retire un instant (pagehide) ; laisser un délai (5 s) avant de le juger absent.
 - 08/12/2026 : dans p.evaluate de puppeteer, une fonction ne garde pas les variables extérieures (closure non transmise) : passer les valeurs en argument ou écrire des fonctions avec des littéraux.
 - 08/12/2026 : textes et intitulés repris de SMOUT tels quels (ex. « Salons publics ou entre amis ») : ne pas en inventer.
 - 08/12/2026 : un site ouvert en local sans faux serveur ne doit jamais joindre le vrai Firebase (le socle se met hors ligne sur 127.0.0.1/localhost et avec ?test=1) ; un test de contraste a pu créer quelques comptes anonymes réels avant cette garde.

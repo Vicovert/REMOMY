@@ -9,7 +9,7 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
   communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.7 »). Socle 1.4 : commit `c867a6e` de `SOCLE_JEUX`.
 - Règles Firebase `/remomy` publiées en fusion par REMOMY (workflow « Règles Firebase »).
 - Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
-- Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
+- Sauvegardes : `sauvegarde/20261208-2051` (avant la 1.7), `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
 
 ## En cours
 - Phase 3 (multijoueur) : étape 1 faite (module Salons du socle 1.4 + multijoueur de RÉMOMY 1.7). Pas encore essayé
