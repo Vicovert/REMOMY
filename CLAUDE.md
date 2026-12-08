@@ -8,7 +8,25 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **Socle commun** (comptes, amis, etc.) **séparé de SMOUT et de REMOMY**, réutilisable par tous les jeux.
 - REMOMY a ses propres données de jeu, séparées de celles de SMOUT (ne pas surcharger la base de SMOUT).
 - **Pas de forfait Blaze** (refusé par Victor) : une seule base Realtime Database possible par projet.
-  Environ 15 joueurs max, entre proches. Architecture Firebase en cours de validation (voir le fil du 08/12/2026).
+  Environ 15 joueurs max, entre proches.
+- **Architecture Firebase** : une seule base, celle du projet `smout-multi` (comptes communs à tous les jeux).
+  Chaque dépôt possède ses dossiers racine et ne publie QUE ses règles, « en fusion » (lire les règles en
+  ligne, remplacer ses dossiers, garder les autres) : SMOUT = `lobbies`, `v5`, `v7` ; socle = `socle` ;
+  REMOMY = `remomy`. REMOMY ne touche jamais aux dossiers de SMOUT (ni règles, ni données).
+  Prérequis : le script de publication de SMOUT doit être passé en mode fusion (prompt donné à Victor le
+  08/12/2026 pour son agent SMOUT) ; tant que ce n'est pas confirmé, ne rien publier depuis REMOMY.
+
+## Règles du jeu décidées (08/12/2026)
+- Menus identiques à SMOUT (reprendre son site et l'adapter).
+- Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons
+  carrés de couleur unie pour l'instant.
+- Début de partie : cartes face visible **rangées dans l'ordre (non mélangées)** 1 s, retournement, animation
+  de mélange purement visuelle ; les vraies positions sont tirées au lancement. **Case dans les réglages pour
+  désactiver l'animation** : la partie commence directement face cachée, mélangée.
+- Solo : chronomètre (pas de compte à rebours) ; cartes identiques restent visibles, sinon se recachent.
+  Stats : chrono, tentatives (+ autres à définir).
+- Multi (1er mode) : chacun son tour retourne le nombre de cartes du salon ; série trouvée = 1 point et
+  **le joueur rejoue** ; le gagnant a le plus de points.
 
 ## ⚠️ TRÈS IMPORTANT — le dépôt SMOUT est en LECTURE SEULE
 
@@ -25,8 +43,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **Interdiction définitive** de changer quoi que ce soit dans le GitHub SMOUT (redit par Victor le 08/12/2026).
   Si quelque chose doit changer côté SMOUT : **écrire à Victor le prompt complet** (bloc prêt à copier) pour
   son agent SMOUT déjà existant, qui fera la modification lui-même. Ne jamais le faire soi-même.
-- **Base Firebase de SMOUT (`smout-multi`)** : ne jamais y publier de règles depuis REMOMY. Une base
-  Realtime Database n'a qu'un seul fichier de règles : en publier depuis REMOMY effacerait celles de SMOUT.
+- **Base Firebase partagée (`smout-multi`)** : ne jamais publier le fichier de règles entier depuis REMOMY
+  (cela effacerait les règles de SMOUT) : uniquement en fusion, dossiers `remomy` et `socle` (voir plus haut).
 
 ## Méthode de travail (reprise de SMOUT)
 - « À faire par toi » en fin de message, en étapes numérotées et précises, une seule fois (pas recopiée à
