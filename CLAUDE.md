@@ -22,9 +22,9 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   - si elle existe : `git -C /home/user/vicovert/smout pull --ff-only`
   - sinon : `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/Vicovert/smout /home/user/vicovert/smout`
   - ne jamais rien modifier ni committer dans cette copie.
-- Si une évolution commune aux jeux (amis, comptes, règles Firebase partagées…) demande un changement côté
-  SMOUT, **ne pas le faire** : le décrire à Victor (dans « À faire par toi ») pour qu'il le fasse faire
-  dans le fil SMOUT.
+- **Interdiction définitive** de changer quoi que ce soit dans le GitHub SMOUT (redit par Victor le 08/12/2026).
+  Si quelque chose doit changer côté SMOUT : **écrire à Victor le prompt complet** (bloc prêt à copier) pour
+  son agent SMOUT déjà existant, qui fera la modification lui-même. Ne jamais le faire soi-même.
 - **Base Firebase de SMOUT (`smout-multi`)** : ne jamais y publier de règles depuis REMOMY. Une base
   Realtime Database n'a qu'un seul fichier de règles : en publier depuis REMOMY effacerait celles de SMOUT.
 
