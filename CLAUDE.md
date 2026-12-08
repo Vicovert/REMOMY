@@ -13,8 +13,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   Chaque dépôt possède ses dossiers racine et ne publie QUE ses règles, « en fusion » (lire les règles en
   ligne, remplacer ses dossiers, garder les autres) : SMOUT = `lobbies`, `v5`, `v7` ; socle = `socle` ;
   REMOMY = `remomy`. REMOMY ne touche jamais aux dossiers de SMOUT (ni règles, ni données).
-  Prérequis : le script de publication de SMOUT doit être passé en mode fusion (prompt donné à Victor le
-  08/12/2026 pour son agent SMOUT) ; tant que ce n'est pas confirmé, ne rien publier depuis REMOMY.
+  SMOUT publie en fusion depuis le 08/12/2026 (vérifié dans sa copie : `DOSSIERS_SMOUT` dans
+  `outils/publier_regles.py`) : REMOMY peut publier `remomy` (et le socle `socle`) en fusion lui aussi.
 
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
