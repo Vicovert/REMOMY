@@ -30,3 +30,6 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
 ## 1.5 — 08/12/2026
 - « À votre rythme » de retour dans le menu Solo.
+
+## 1.6 — 08/12/2026
+- Ajout d'un ami par son ancien code de SMOUT (socle 1.3).
