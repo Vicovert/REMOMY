@@ -1,5 +1,5 @@
 // Multijoueur de RÉMOMY contre le faux serveur Firebase du socle ($SOCLE_DIR/tests/fb/serveur.js), qui applique les vraies règles
-// (/socle du socle + database.rules.json de RÉMOMY). Trois robots (navigateurs séparés) : réglages du salon = ceux du solo de
+// (/socle du socle + database.rules.json de RÉMOMY ; pas d'animation de début, temps par joueur réglable). Trois robots (navigateurs séparés) : réglages du salon = ceux du solo de
 // l'hôte, partie chacun son tour (série trouvée = 1 point et on rejoue, tour raté = au suivant), rechargement en pleine partie,
 // joueur qui quitte (sauté), temps du tour dépassé (au suivant), fin, classement, « Rejouer dans ce salon ».
 const puppeteer = require("puppeteer-core");
@@ -53,12 +53,16 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await attendreTexte(A, "Visibilité"); await cliquerTexte(A, ".btn", "Créer le salon"); await attendreTexte(A, "Vous êtes l'hôte");
   const code = await A.$eval(".code-salon", e => e.textContent.trim());
   let d = await etat(); let s = d.remomy.lobbies[code].settings;
-  assert.deepStrictEqual([s.n, s.colonnes, s.lignes, s.animation], [3, 3, 4, false], "réglages du salon = solo de l'hôte");
-  assert.ok((await texte(A)).includes("Cartes identiques") && (await texte(A)).includes("Animation de début"), "mêmes réglages que le solo");
+  assert.deepStrictEqual([s.n, s.colonnes, s.lignes, s.temps], [3, 3, 4, 15], "réglages du salon = solo de l'hôte, 15 s par joueur");
+  const t0 = await texte(A);
+  assert.ok(t0.includes("Cartes identiques") && t0.includes("Temps par joueur"), "réglages du solo + temps par joueur");
+  assert.ok(!t0.includes("Animation de début"), "pas d'animation de début en multijoueur");
   // l'hôte passe en Duo 4×4 dans le salon : son solo suit
   await cliquerTexte(A, ".reglages-salon .rg-seg button", "2");
   await attendre(A, () => JSON.parse(localStorage.getItem("remomy_config")).n === 2, "solo de l'hôte mis à jour");
   await cliquerTexte(A, ".reglages-salon .rg-seg button", "3×4");
+  await cliquerTexte(A, ".reglages-salon .rg-seg button", "10 s");   // temps par joueur : 10 s
+  await attendre(A, () => JSON.parse(localStorage.getItem("remomy_config")).temps_multi === 10, "temps retenu pour le prochain salon");
 
   // 2. B et C rejoignent par le code ; ils voient les réglages sans pouvoir les changer
   const B = await joueur("BOB", { n: 4, grille: [6, 8], animation: true }, 390), C = await joueur("CAM");
@@ -67,7 +71,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
     await attendre(p, () => !!document.querySelector(".rejoindre input"), "écran Rejoindre");
     await p.type(".rejoindre input", code); await cliquerTexte(p, ".rejoindre .btn", "Rejoindre"); await attendreTexte(p, "En attente du lancement par l'hôte");
   }
-  await attendre(B, () => [...document.querySelectorAll(".reglages-salon .rg-seg button.on")].map(x => x.textContent).join() === "2,3×4", "réglages vus par B");
+  await attendre(B, () => [...document.querySelectorAll(".reglages-salon .rg-seg button.on")].map(x => x.textContent).join() === "2,3×4,10 s", "réglages vus par B");
   assert.ok(await B.$eval(".reglages-salon .rg-seg button", e => e.disabled), "B ne change pas les réglages");
   assert.strictEqual(JSON.parse(await B.evaluate(() => localStorage.getItem("remomy_config"))).n, 4, "le solo de B n'est pas touché");
 
@@ -99,7 +103,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await attendre(B, () => window.REMOMY_MULTI && REMOMY_MULTI.pm.points && Object.values(REMOMY_MULTI.pm.points).reduce((a, b) => a + b, 0) === 1, "partie reprise");
   assert.strictEqual(await actif(B), ub, "toujours le tour de B");
 
-  // 6. B ne joue pas : au bout de 15 s, la main passe à C (temps dépassé)
+  // 6. B ne joue pas : au bout de 10 s (temps par joueur du salon), la main passe à C (temps dépassé)
   await attendreTexte(C, "À toi de jouer !", 25000);
   assert.strictEqual(await actif(A), uc);
 

@@ -27,7 +27,7 @@
 .stat .v { font-family: var(--f-chiffres); font-weight: 700; line-height: 1.1; }
 .historique { display: grid; grid-template-columns: auto auto 1fr auto auto; gap: 3px 18px; font-size: 14px; }
 .historique .r { display: contents; }
-.page-parametres .rg-seg button, .reglages-salon .rg-seg button { min-width: 44px; padding: 8px 12px; }
+.page-parametres .rg-seg button, .reglages-salon .rg-seg button { white-space: nowrap; min-width: 44px; padding: 8px 12px; }
 .page-parametres .rg-l.dessous .rg-seg, .reglages-salon .rg-l.dessous .rg-seg { width: 100%; }
 .page-parametres .rg-l.dessous .rg-seg button, .reglages-salon .rg-l.dessous .rg-seg button { flex: 1; }
 .valeur-stat { font-family: var(--f-chiffres); font-weight: 700; font-size: 18px; }

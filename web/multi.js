@@ -1,30 +1,32 @@
 /* RÉMOMY — multijoueur : réglages du salon (les mêmes que le solo), partie chacun son tour, résultats.
    Les salons (créer, rejoindre, hôte, spectateurs…) viennent du socle (Socle.Salons). Données de la partie, dans le salon :
-   settings (n, colonnes, lignes, animation, graine du tirage, ordre des tours, debut) et partie/log/<00000…> : journal des coups,
+   settings (n, colonnes, lignes, temps par joueur, graine du tirage, ordre des tours, debut) et partie/log/<00000…> : journal des coups,
    rejoué par chaque appareil (Remomy.PartieMulti). Chaque entrée n'est écrite qu'une fois (règle : !data.exists()). */
 "use strict";
 (function () {
-  const { h, ecran, bouton, segments, interrupteur, ligneReglage, groupeReglages, confirmer } = Socle.dom;
+  const { h, ecran, bouton, segments, ligneReglage, groupeReglages, confirmer } = Socle.dom;
   const S = () => Socle.Salons, FB = Socle.FB, SV = { ".sv": "timestamp" };
   const cfg = Socle.configJeu("remomy");
   const cle = k => String(k).padStart(5, "0");
   const cap = n => Socle.capitaliser(n || "?");
 
   // réglages du salon = paramètres du solo (ceux de l'hôte) ; changés dans le salon, ils changent aussi son solo
-  const depuisSolo = () => { const c = Remomy.config(); return { n: c.n, colonnes: c.grille[0], lignes: c.grille[1], animation: c.animation }; };
-  const corriger = v => { const n = [2, 3, 4].includes(+v.n) ? +v.n : 2, g = Remomy.corrigerGrille(n, [+v.colonnes || 4, +v.lignes || 4]); return { n, colonnes: g[0], lignes: g[1], animation: v.animation !== false }; };
+  // pas d'animation de début en multijoueur ; le temps par joueur est propre au multijoueur (retenu pour le prochain salon)
+  const tempsOk = t => Remomy.TEMPS_TOUR.includes(+t) ? +t : Remomy.TOUR_MS / 1000;
+  const depuisSolo = () => { const c = Remomy.config(); return { n: c.n, colonnes: c.grille[0], lignes: c.grille[1], temps: tempsOk(cfg.lire().temps_multi) }; };
+  const corriger = v => { const n = [2, 3, 4].includes(+v.n) ? +v.n : 2, g = Remomy.corrigerGrille(n, [+v.colonnes || 4, +v.lignes || 4]); return { n, colonnes: g[0], lignes: g[1], temps: tempsOk(v.temps) }; };
 
   function panneau({ valeurs, changer }) {
     let v = corriger(valeurs), hote = true;
     const e = h("div.reglages-salon");
-    const regler = x => { v = corriger(Object.assign({}, v, x)); cfg.maj({ n: v.n, grille: [v.colonnes, v.lignes], animation: v.animation }); changer(v); dessiner(); };
+    const regler = x => { v = corriger(Object.assign({}, v, x)); cfg.maj({ n: v.n, grille: [v.colonnes, v.lignes], temps_multi: v.temps }); changer(v); dessiner(); };
     function dessiner() {
       const liste = Remomy.GRILLES[v.n].map(([a, b]) => `${a}×${b}`);
       e.replaceChildren(
         ...groupeReglages("Cartes",
           ligneReglage("regle", "Cartes identiques", segments([2, 3, 4], v.n, n => regler({ n }))),
           ligneReglage("lignes", "Grille", segments(liste, `${v.colonnes}×${v.lignes}`, t => { const [a, b] = t.split("×").map(Number); regler({ colonnes: a, lignes: b }); }), { dessous: true })),
-        ...groupeReglages("Début de partie", ligneReglage("rafraichir", "Animation de début", interrupteur(v.animation, a => regler({ animation: a })))));
+        ...groupeReglages("Tour", ligneReglage("horloge", "Temps par joueur", segments(Remomy.TEMPS_TOUR.map(t => `${t} s`), `${v.temps} s`, t => regler({ temps: parseInt(t, 10) })), { dessous: true })));
       e.querySelectorAll("button").forEach(b => { b.disabled = !hote; });
       e.classList.toggle("lecture", !hote);
     }
@@ -37,11 +39,10 @@
     const M = S(), gen = ++M.gen, s = M.reglages || {}, moi = FB.uid;
     const v = corriger(s), ordre = Array.isArray(s.ordre) ? s.ordre.filter(Boolean) : Object.values(s.ordre || {});
     const cases = Remomy.tirer(v.n, v.colonnes, v.lignes, Remomy.aleatoire(+s.graine || 1));
-    const debutMs = Math.round((+s.debut || FB.maintenant()) * 1000), dureeAnim = Remomy.APERCU_MS + Remomy.RETOURNEMENT_MS + Remomy.MELANGE_MS;
-    const avecAnim = v.animation && FB.maintenant() * 1000 < debutMs + dureeAnim;  // en revenant en pleine partie : pas d'animation
-    const pm = new Remomy.PartieMulti({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, cases, ordre, debutMs });
-    pm.delaiDebut = v.animation ? dureeAnim + 500 : 500;
-    let applique = 0, envoi = false, essaiPasse = -1, joueurs = {}, serveur = 0, finie = false, pret = !avecAnim;
+    const debutMs = Math.round((+s.debut || FB.maintenant()) * 1000);
+    const pm = new Remomy.PartieMulti({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, cases, ordre, debutMs, tourMs: v.temps * 1000 });
+    pm.delaiDebut = 500;
+    let applique = 0, envoi = false, essaiPasse = -1, joueurs = {}, serveur = 0, finie = false, pret = true;
     const noms = {}, depuis = {};
 
     const elQui = h("div.qui"), elTemps = h("div.temps"), elJauge = h("div"), elJoueurs = h("div.mj-joueurs");
@@ -51,8 +52,8 @@
       const now = FB.maintenant() * 1000, reste = Math.max(0, pm.echeance() - now);
       elQui.textContent = finie ? "Partie terminée" : !pret ? "La partie commence…" : pm.actif === moi ? "À toi de jouer !" : `Tour de ${cap(noms[pm.actif])}`;
       const enTour = pret && !finie && !pm.p.bloquee;
-      elTemps.textContent = enTour ? `${Math.ceil(Math.min(reste, Remomy.TOUR_MS) / 1000)} s` : "";
-      elJauge.style.width = enTour ? `${Math.min(100, reste / Remomy.TOUR_MS * 100)}%` : "0%";
+      elTemps.textContent = enTour ? `${Math.ceil(Math.min(reste, pm.tourMs) / 1000)} s` : "";
+      elJauge.style.width = enTour ? `${Math.min(100, reste / pm.tourMs * 100)}%` : "0%";
       elJoueurs.replaceChildren(...ordre.map((u, i) => h("div.mj-j" + (u === pm.actif && !finie ? ".actif" : "") + (present(u) ? "" : ".deco"), { "data-uid": u },
         Socle.avatar(noms[u] || "?", 30, i), h("span.n", {}, cap(noms[u]) + (u === moi ? " (toi)" : "")), h("span.p", {}, String(pm.points[u] || 0)))));
       barre.classList.toggle("mon-tour", pm.actif === moi && pret && !finie);
@@ -67,7 +68,7 @@
       quitter: async () => { if (await confirmer("Quitter la partie ?", "Tu quittes le salon ; les autres joueurs continuent sans toi.", "Quitter")) { await M.quitter(); M.accueil(); } },
       pret: () => { pret = true; majBarre(); },
     };
-    Remomy.ecranPartie({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, animation: avecAnim, cases, partie: pm.p, multi });
+    Remomy.ecranPartie({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, animation: false, cases, partie: pm.p, multi });
     const api = multi.api;
     if (new URLSearchParams(location.search).get("test") === "1") window.REMOMY_MULTI = { pm, cases };
     // tour qui doit passer : joueur actif parti ou absent (après 5 s), temps dépassé (le joueur actif lui-même, sinon un autre
