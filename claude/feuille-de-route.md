@@ -19,3 +19,8 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 ## 1.2 — 08/12/2026
 - Nom RÉMOMY (avec accent) ; textes « Le Memory revisité », « À votre rythme », « Retrouvez toutes les paires » retirés.
 - Thème retiré des Réglages, propre à chaque jeu (socle `6f1f5a8`) ; texte non sélectionnable sur toutes les pages.
+
+## 1.3 — 08/12/2026
+- Compte (e-mail + mot de passe), pseudo unique, amis par code ami (demande puis acceptation), comme SMOUT, dans le socle 1.1.
+- Données sous `/socle` ; reprise du pseudo, du code ami, des amis et demandes de SMOUT (`/v7`, lecture seule) à la première connexion.
+- Statistiques et réglages de RÉMOMY synchronisés avec le compte.

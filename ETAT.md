@@ -5,15 +5,19 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 08/12/2026**
 
 ## En ligne
-- **RÉMOMY 1.2** (solo, appli installable ; thème par jeu) : https://vicovert.github.io/REMOMY/ (déployé et vérifié le 08/12/2026,
-  release GitHub « 1.2 », ouverture hors connexion vérifiée sur le site réel). Socle : commit `6f1f5a8` de `SOCLE_JEUX`.
-- Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1).
+- **RÉMOMY 1.3** (solo, appli installable, compte, pseudo et amis communs aux jeux) : https://vicovert.github.io/REMOMY/
+  (déployé et vérifié le 08/12/2026, release GitHub « 1.3 »). Socle 1.1 : commit `879d762` de `SOCLE_JEUX`.
+- Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
+- Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
 
 ## En cours
-- Rien. Prochaine étape : phase 2 (compte et amis dans le socle), puis phase 3 (multijoueur).
+- Phase 2 faite côté socle et RÉMOMY. Reste : passage de SMOUT sur `/socle` (par l'agent SMOUT, prompt dans
+  `docs/prompts/smout-passage-socle.md`), puis phase 3 (multijoueur).
 
 ## À faire par Victor
 - [x] GitHub Pages en « GitHub Actions », branche par défaut `main`, `main` autorisée sur l'environnement github-pages.
-- [ ] Mettre `main` comme branche par défaut de `SOCLE_JEUX` (Settings → General → Default branch).
+- [x] Mettre `main` comme branche par défaut de `SOCLE_JEUX`.
 - [ ] Supprimer les branches `travail-1.0` (REMOMY et SOCLE_JEUX) et `claude/epic-pascal-o7h5cy` (REMOMY), devenues inutiles.
-- [ ] Phase 3 seulement : ajouter le secret `FIREBASE_SA` dans REMOMY (et SOCLE_JEUX pour la phase 2).
+- [x] Secret `FIREBASE_SA` dans SOCLE_JEUX.
+- [ ] Phase 3 : ajouter le secret `FIREBASE_SA` dans REMOMY.
+- [ ] Donner le prompt `docs/prompts/smout-passage-socle.md` à l'agent SMOUT.
