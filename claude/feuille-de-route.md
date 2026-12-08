@@ -15,3 +15,7 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 ## Plus tard
 - 2.x : socle en ligne (compte, amis, profil, présence).
 - 3.x : multijoueur (premier mode : chacun son tour, le joueur qui trouve rejoue).
+
+## 1.2 — 08/12/2026
+- Nom RÉMOMY (avec accent) ; textes « Le Memory revisité », « À votre rythme », « Retrouvez toutes les paires » retirés.
+- Thème retiré des Réglages, propre à chaque jeu (socle `6f1f5a8`) ; texte non sélectionnable sur toutes les pages.

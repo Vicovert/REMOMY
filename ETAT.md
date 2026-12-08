@@ -5,8 +5,8 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 08/12/2026**
 
 ## En ligne
-- **REMOMY 1.1** (solo, appli installable) : https://vicovert.github.io/REMOMY/ (déployé et vérifié le 08/12/2026,
-  release GitHub « 1.1 », ouverture hors connexion vérifiée sur le site réel). Socle : commit `31c91a5` de `SOCLE_JEUX`.
+- **RÉMOMY 1.2** (solo, appli installable ; thème par jeu) : https://vicovert.github.io/REMOMY/ (déployé et vérifié le 08/12/2026,
+  release GitHub « 1.2 », ouverture hors connexion vérifiée sur le site réel). Socle : commit `6f1f5a8` de `SOCLE_JEUX`.
 - Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1).
 
 ## En cours
