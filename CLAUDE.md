@@ -76,6 +76,9 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **A5.** Indiquer le modèle et l'effort conseillés pour chaque tâche. Si Victor doit en changer, s'arrêter et
   attendre que ce soit fait.
 - **A6.** Poser les questions nécessaires avant de coder quand la demande est ambiguë.
+- **A7.** Sondages (questions à choix) seulement pour les vrais choix (au moins deux options réelles). Pour une
+  simple confirmation (ex. « On ajoute autre chose ou je peux pousser ? »), poser la question dans le texte :
+  un sondage empêche Victor de joindre des captures.
 
 ### B. Validation par Victor
 - **B1.** Tout choix visuel (couleurs, mise en page, polices, animations, icônes) : proposer des options ou un
