@@ -15,7 +15,7 @@
 - **Ne jamais écrire dans `Vicovert/SMOUT`** ni dans sa copie `/home/user/vicovert/smout` (lecture et copie de code seulement). Mettre la copie à jour avant de commencer : `git -C /home/user/vicovert/smout pull --ff-only`.
 - Phase 1 : **aucun appel Firebase**, aucune clé, aucun secret.
 - Web uniquement. Français partout (textes, noms de fonctions et de fichiers comme dans SMOUT).
-- Dépôts : socle dans `/home/user/socle_jeux`, jeu dans `/home/user/REMOMY`. Travailler sur la branche `claude/epic-pascal-o7h5cy` dans les deux. Ne pousser sur `main` qu'à la tâche 9, avec le feu vert de Victor.
+- Dépôts : socle dans `/home/user/socle_jeux`, jeu dans `/home/user/REMOMY`. Le code de la version se fait sur la branche `travail-1.0` dans les deux dépôts (règle C2 de `CLAUDE.md`). Ne fusionner dans `main` qu'à la tâche 9, avec le feu vert de Victor (règles B3, C3).
 - Stockage local : réglages communs sous la clé `socle_config` (thème, thèmes perso) ; réglages du jeu sous `remomy_config` ; statistiques sous `remomy_stats`. Ne jamais lire ni écrire `smout_config` ni aucune clé `smout_*`.
 - Réglages du jeu : N ∈ {2, 3, 4} cartes identiques ; grilles (colonnes × lignes) autorisées :
   - N = 2 : 3×4, 4×4, 4×5, 4×6
@@ -157,7 +157,7 @@ test("palette lisible sur tous les thèmes", () => {
 - [ ] **Step 3 : créer `src/ecrans.js`** en adaptant SMOUT `accueil` (l. 675), `reglages` (l. 1272), `themes` (l. 1338) et `createurTheme` (l. 1374). Retirer le mot du jour, les classements, la mise à jour, les notifications, le compte et les amis.
 - [ ] **Step 4 :** `tests/lancer.sh` → PASS.
 - [ ] **Step 5 : créer `tests/web/themes_contraste.js`**, adapté de SMOUT `tests/web/themes_contraste.js` (même mesure, seuil 3:1). Pour chaque thème, mesurer l'accueil, les Réglages, les Thèmes et le créateur de la démo. Résultat attendu : 0 échec sur les 40 thèmes.
-- [ ] **Step 6 : créer `.github/workflows/tests.yml`** : sur push de toute branche sauf `main`, et sur pull request. Étapes : Node 22, Python 3.12, `cd tests && npm install`, puis `tests/lancer.sh`.
+- [ ] **Step 6 : créer `.github/workflows/tests.yml`** : sur push de `travail-*` et sur pull request, documentation seule ignorée. Jobs en parallèle (règle D1) : `logique` (`node --test tests/`), `web` (tests `tests/web/*.js` sauf contraste), `themes` (`themes_contraste.js`). Chaque job : Node 22, Python 3.12, `cd tests && npm install`, `tests/lancer.sh <groupe>` (`lancer.sh` accepte `logique`, `web`, `themes`, ou rien = tout).
 - [ ] **Step 7 : créer `CLAUDE.md` et `README.md` du socle.**
   - `CLAUDE.md` reprend les points suivants :
     - répondre en français ;
@@ -169,7 +169,7 @@ test("palette lisible sur tous les thèmes", () => {
     - contraste ≥ 3:1 ;
     - sauvegarde `sauvegarde/AAAAMMJJ-HHMM` avant toute fusion dans `main`.
   - `README.md` explique comment un jeu utilise le socle.
-- [ ] **Step 8 :** `tests/lancer.sh` → tout passe. Commit `Socle : écrans communs, test des thèmes, CI`. Push de la branche `claude/epic-pascal-o7h5cy` du socle, puis vérifier que le workflow « Tests » est vert : `gh api "repos/Vicovert/SOCLE_JEUX/actions/runs?branch=claude/epic-pascal-o7h5cy&per_page=1"`.
+- [ ] **Step 8 :** `tests/lancer.sh` → tout passe. Commit `Socle : écrans communs, test des thèmes, CI`. Push de la branche `travail-1.0` du socle, puis vérifier que le workflow « Tests » est vert : `gh api "repos/Vicovert/SOCLE_JEUX/actions/runs?branch=travail-1.0&per_page=1"`.
 
 ### Tâche 4 : REMOMY — règles du jeu (logique pure)
 
@@ -320,13 +320,15 @@ test("palette lisible sur tous les thèmes", () => {
 **Interfaces:**
 - Consumes : `outils/construire_site.py`, `tests/lancer.sh`, `socle.lock`.
 - [ ] **Step 1 : `tests.yml`.**
-  - Déclenché sur push de toute branche sauf `main`, et sur pull request.
+  - Déclenché sur push de `travail-*` et sur pull request ; documentation seule ignorée (règle C6).
+  - Jobs en parallèle (règle D1) : `logique`, `web`, `themes` (même découpage que le socle, `tests/lancer.sh <groupe>`).
   - Récupère le socle au commit de `socle.lock` (`actions/checkout` du dépôt public `Vicovert/SOCLE_JEUX`, avec `ref` lu dans `socle.lock`, dans le dossier `socle_jeux`).
   - Lance `SOCLE_DIR=socle_jeux tests/lancer.sh`.
 - [ ] **Step 2 : `pages.yml`**, sur le modèle de celui de SMOUT.
   - Déclenché sur push sur `main` (sauf documentation seule) et à la demande.
   - Récupère le socle comme à l'étape 1, puis lance `python3 outils/construire_site.py _site --socle socle_jeux`.
   - Publie avec `upload-pages-artifact` et `deploy-pages`, et fait un 2e essai après 20 s en cas d'échec.
+  - Crée ensuite la release GitHub de la version (règle C5) : tag = contenu de `VERSION`, notes = corps du commit ; pas de fichier joint (permission `contents: write`). Si la release existe déjà, ne rien faire.
 - [ ] **Step 3 : `CLAUDE.md`, `ETAT.md` et `claude/feuille-de-route.md`.**
   - `CLAUDE.md` gagne trois sections :
     - **Structure** : les fichiers et le rôle de `socle.lock` ;
@@ -334,7 +336,7 @@ test("palette lisible sur tous les thèmes", () => {
     - **Versions** : comme SMOUT, sans exe. La version est dans `VERSION`. On demande à Victor « On ajoute autre chose à cette version, ou je peux pousser ? », on fait la sauvegarde avant la fusion, et on fait un squash-merge par Claude, avec la note de version dans le commit.
   - `ETAT.md` : version 1.0 en préparation, et la section « À faire par Victor ».
   - `claude/feuille-de-route.md` : une entrée pour la 1.0.
-- [ ] **Step 4 : pousser la branche** `claude/epic-pascal-o7h5cy`. Vérifier que le workflow « Tests » est vert (`gh api "repos/Vicovert/REMOMY/actions/runs?branch=claude/epic-pascal-o7h5cy&per_page=1"`). En cas d'échec, lire le journal du job et corriger.
+- [ ] **Step 4 : pousser la branche** `travail-1.0`. Vérifier que le workflow « Tests » est vert (`gh api "repos/Vicovert/REMOMY/actions/runs?branch=travail-1.0&per_page=1"`). En cas d'échec, lire le journal du job, corriger, ne relancer que les jobs en échec (règle D2).
 - [ ] **Step 5 : commit** `REMOMY : CI, publication, suivi`. Cette étape se fait avant le push de l'étape 4 si des fichiers ont changé.
 
 ### Tâche 9 : Validation par Victor et mise en ligne de la 1.0

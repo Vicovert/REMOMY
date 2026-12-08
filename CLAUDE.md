@@ -14,7 +14,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   ligne, remplacer ses dossiers, garder les autres) : SMOUT = `lobbies`, `v5`, `v7` ; socle = `socle` ;
   REMOMY = `remomy`. REMOMY ne touche jamais aux dossiers de SMOUT (ni règles, ni données).
   SMOUT publie en fusion depuis le 08/12/2026 (vérifié dans sa copie : `DOSSIERS_SMOUT` dans
-  `outils/publier_regles.py`) : REMOMY peut publier `remomy` (et le socle `socle`) en fusion lui aussi.
+  `outils/publier_regles.py`). Les règles de `socle` sont publiées par le dépôt `SOCLE_JEUX`, celles de
+  `remomy` par REMOMY (voir E1-E2).
 
 - **Socle commun** : dépôt `Vicovert/SOCLE_JEUX` (copie de travail `/home/user/socle_jeux`), sans site à lui :
   ses fichiers sont copiés dans le site de chaque jeu à la publication. Liens joueurs : un par jeu
@@ -49,14 +50,75 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   Si quelque chose doit changer côté SMOUT : **écrire à Victor le prompt complet** (bloc prêt à copier) pour
   son agent SMOUT déjà existant, qui fera la modification lui-même. Ne jamais le faire soi-même.
 - **Base Firebase partagée (`smout-multi`)** : ne jamais publier le fichier de règles entier depuis REMOMY
-  (cela effacerait les règles de SMOUT) : uniquement en fusion, dossiers `remomy` et `socle` (voir plus haut).
+  (cela effacerait les règles de SMOUT) : uniquement en fusion, dossier `remomy` (voir E1-E2).
 
-## Méthode de travail (reprise de SMOUT)
-- « À faire par toi » en fin de message, en étapes numérotées et précises, une seule fois (pas recopiée à
-  l'identique ensuite).
-- Honnêteté : dire ce qui a été vérifié, ce qui ne l'a pas été, ce qui a échoué.
-- Questions graphiques (couleurs, mise en page, polices, animations, icônes) : proposer, attendre la
-  validation de Victor avant de coder.
-- Indiquer pour chaque tâche le modèle et l'effort conseillés ; si Victor doit en changer, s'arrêter et
-  attendre.
-- Instruction donnée 2 fois par Victor : l'ajouter à ce fichier.
+## Règles de travail (reprises de SMOUT, adaptées à REMOMY le 08/12/2026)
+
+### A. Communication
+- **A1.** Toujours répondre en français.
+- **A2.** Section « À faire par toi » toujours en fin de message, en étapes numérotées et précises (où cliquer,
+  quoi copier). Une seule fois : ne pas la répéter à l'identique dans les messages suivants.
+- **A3.** Honnêteté : dire ce qui a été vérifié, ce qui ne l'a pas été et ce qui a échoué.
+- **A4.** Après chaque mise à jour, lister clairement et brièvement les modifications.
+- **A5.** Indiquer le modèle et l'effort conseillés pour chaque tâche. Si Victor doit en changer, s'arrêter et
+  attendre que ce soit fait.
+- **A6.** Poser les questions nécessaires avant de coder quand la demande est ambiguë.
+
+### B. Validation par Victor
+- **B1.** Tout choix visuel (couleurs, mise en page, polices, animations, icônes) : proposer des options ou un
+  aperçu et attendre la validation de Victor avant de coder.
+- **B2.** Pour toute modification visible : envoyer des captures de pages complètes sur **téléphone** (site en
+  largeur mobile, 390×844) et **ordinateur** (1440×900) avant de pousser, et attendre la validation.
+- **B3.** Avant tout push d'une version, demander : « On ajoute autre chose à cette version, ou je peux pousser ? ».
+- **B4.** Pour une demande de code, Claude rédige un plan et le valide lui-même. Il ne sollicite Victor que pour
+  les choix qui changent le but du jeu.
+
+### C. Versions et publication
+- **C1.** Chaque mise à jour du code incrémente le second chiffre de la version, dans le fichier `VERSION`
+  (1.2 → 1.3). Une grosse mise à jour fait passer au chiffre suivant (1.x → 2.0).
+- **C2.** On travaille sur une branche `travail-X.Y`, puis Claude ouvre la PR vers `main` et la fusionne
+  lui-même (squash) une fois les tests verts. Victor ne fusionne jamais lui-même.
+- **C3.** Avant chaque fusion dans `main`, créer une branche de sauvegarde depuis `main` (heure de Paris) :
+  `git push origin origin/main:refs/heads/sauvegarde/AAAAMMJJ-HHMM`. Retour arrière possible depuis elle.
+- **C4.** Message du commit sur `main` : première ligne = numéro de version (ex. `1.3`), corps = notes de
+  version (`-élément`, une par paragraphe), puis les lignes d'attribution.
+- **C5.** Après la fusion, vérifier que le déploiement du site (workflow « Site (GitHub Pages) ») et la release
+  GitHub de la version sont verts, puis ouvrir `https://vicovert.github.io/REMOMY/` (Chrome sans écran).
+- **C6.** Une modification de documentation seule (`*.md`, `claude/`, `docs/`) ne change pas la version et ne
+  déclenche ni tests ni release (`[skip ci]` dans le titre si besoin).
+- **C7.** Une mise à jour prend 5 min maximum entre le feu vert de Victor et la mise en ligne : pousser dès que
+  c'est prêt, adapter les tests touchés avant de pousser, faire les captures pendant que le CI tourne.
+
+### D. Tests
+- **D1.** Tester une seule fois : soit dans le CI (par défaut, jobs en parallèle, au push de `travail-X.Y`),
+  soit en local, jamais les deux. En local, seulement le test ciblé de ce qu'on vient de modifier.
+- **D2.** Si un job échoue, lire son journal tout de suite et ne relancer que les jobs en échec.
+- **D3.** Multijoueur : faux serveur Firebase local qui applique les vraies règles de `/remomy` (repris de
+  SMOUT `tests/fb_regles.py`) et robots navigateur (Chrome sans écran).
+- **D4.** Chaque nouveau mode ou parcours de joueur s'ajoute aux tests de parcours (`tests/web/parcours.js` :
+  trajets inhabituels, rechargement, pause, retour…).
+- **D5.** Aucun texte sous un contraste de 3:1, sur les 40 thèmes (`tests/web/themes_contraste.js`).
+- **D6.** Ne jamais utiliser de navigateur distant ou cloud pour tester.
+
+### E. Firebase et sécurité
+- **E1.** Base Firebase partagée : le dépôt REMOMY ne possède que `/remomy` (règles et données). Il ne publie
+  jamais de règles pour `/lobbies`, `/v5`, `/v7` (SMOUT) ni pour `/socle` (publiées par `SOCLE_JEUX`), et le
+  code propre à REMOMY n'écrit que sous `/remomy`. Seul le code du socle, intégré au site, écrit sous `/socle`
+  (compte, amis du joueur connecté).
+- **E2.** Règles de `/remomy` publiées automatiquement par un workflow GitHub, en fusion : seule la clé
+  `remomy` est remplacée, le reste des règles en ligne est gardé ; on refuse de publier si la lecture en
+  ligne échoue ou si le fichier de règles du dépôt contient une autre clé ; relecture et vérification après
+  publication.
+- **E3.** Ne jamais lire, afficher ni demander la clé du compte de service (secret GitHub `FIREBASE_SA`) ;
+  ne pas ouvrir la console Firebase.
+- **E4.** Si un changement peut toucher SMOUT (authentification, clé d'API, format des comptes, noms des
+  dossiers racine…), écrire à Victor un prompt complet pour l'agent SMOUT. Un changement du socle se fait
+  dans `SOCLE_JEUX` (dans cette conversation), en vérifiant qu'il ne casse pas les jeux qui l'utilisent.
+
+### F. Organisation
+- **F1.** Une seule conversation : quand le contexte devient gros, écrire une note de passation
+  (`claude/passations/AAAA-MM-JJ-sujet.md`) mais continuer dans la même conversation.
+- **F2.** Tenir `ETAT.md` à jour à la fin de chaque tâche (version en ligne, travail en cours, à faire par
+  Victor), et `claude/feuille-de-route.md` (une entrée par version).
+- **F3.** Quand Victor donne deux fois la même instruction, l'ajouter à ce `CLAUDE.md`.
+- **F4.** Noter les leçons apprises dans `claude/lecons.md` (une ligne par leçon, la plus récente en haut).
