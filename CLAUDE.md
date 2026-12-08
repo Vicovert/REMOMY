@@ -3,6 +3,11 @@
 Jeu en ligne de type Memory (« Memory revisité »), deuxième jeu de Victor après SMOUT (Motus revisité).
 Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 
+## Décisions de Victor (08/12/2026)
+- **Jeu web uniquement** : aucune version PC (pas de Tkinter, pas d'exe).
+- **Socle commun** (comptes, amis, etc.) **séparé de SMOUT et de REMOMY**, réutilisable par tous les jeux.
+- REMOMY a ses propres données de jeu, séparées de celles de SMOUT (ne pas surcharger la base de SMOUT).
+
 ## ⚠️ TRÈS IMPORTANT — le dépôt SMOUT est en LECTURE SEULE
 
 - **Ne JAMAIS écrire dans le dépôt Vicovert/SMOUT** : pas de commit, pas de push, pas de branche, pas de PR,
