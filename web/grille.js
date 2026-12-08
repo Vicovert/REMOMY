@@ -39,12 +39,13 @@
     });
     elGrille.append(...boutons);
 
+    const demanderQuitter = () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const page = ecran(
-      entete(h("div.jeu-titre", {}, `Par ${n} · ${colonnes}×${lignes}`), () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter), null, "Menu"),
+      entete(h("div.jeu-titre", {}, `Par ${n} · ${colonnes}×${lignes}`), demanderQuitter, null, "Menu"),
       h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
       zone);
     page.classList.add("page-jeu");
-    Socle.enJeu = true;
+    Socle.enJeu = true; Socle.quitterJeu = demanderQuitter;   // le retour du téléphone passe par la même confirmation
     if (rapide) page.style.setProperty("--t-ret", ms(RETOURNEMENT_MS) + "ms"); else page.style.setProperty("--t-ret", RETOURNEMENT_MS + "ms");
 
     // position à l'écran de la place logique p (colonne p%c, ligne p/c), éventuellement transposée
