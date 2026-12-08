@@ -47,6 +47,7 @@
     ecran(entete("", Socle.accueil),
       h("div.centre", { style: { flex: 1, justifyContent: "safe center", gap: "12px", padding: "0 0 40px" } },
         titre,
+        h("div.t2", { style: { fontSize: "18px", margin: "6px 0 14px", textAlign: "center" } }, "À votre rythme"),
         h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "", lancerPartie)),
         h("div.menu-ligne.petites.seule", {}, carte(".params", "engrenage", "Paramètres", resume(c), parametres))));
   }
