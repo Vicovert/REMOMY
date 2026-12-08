@@ -126,3 +126,21 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   Victor), et `claude/feuille-de-route.md` (une entrée par version).
 - **F3.** Quand Victor donne deux fois la même instruction, l'ajouter à ce `CLAUDE.md`.
 - **F4.** Noter les leçons apprises dans `claude/lecons.md` (une ligne par leçon, la plus récente en haut).
+
+## Structure (phase 1)
+- `web/` : le site. `logique.js` (règles pures), `grille.js` (affichage, animations), `remomy.js` (menus, réglages,
+  résultats, statistiques), `remomy.css`, `index.html`.
+- `outils/construire_site.py <sortie> [--socle <dossier>]` : copie `web/`, construit le socle dans `<sortie>/socle/`,
+  écrit `version.json`, ajoute `?v=<version>` aux liens.
+- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu. On ne le change qu'après avoir poussé le socle.
+- `VERSION` : numéro de version (règle C1).
+
+## Tests
+- Local, un seul groupe à la fois : `SOCLE_DIR=/home/user/socle_jeux tests/lancer.sh logique|web|themes`.
+- CI : workflow « Tests » (3 jobs parallèles) au push de `travail-*`. Le socle est pris au commit de `socle.lock`.
+- Mode test des pages : `?test=1&graine=<n>&rapide=1` ; accès direct à une partie : `&c=3&l=4&n=2&anim=0`.
+
+## Versions
+- Comme SMOUT, sans exe : `VERSION`, branche `travail-X.Y`, « On ajoute autre chose à cette version, ou je peux
+  pousser ? », sauvegarde `sauvegarde/AAAAMMJJ-HHMM`, squash-merge par Claude avec les notes dans le commit,
+  workflow « Site (GitHub Pages) » + release GitHub vérifiés.
