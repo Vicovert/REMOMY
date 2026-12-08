@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REMOMY — aperçu (maquette jetable)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="socle/socle.css">
+<style>
+  body { height: auto; padding: 18px 14px 40px; }
+  h1 { font-family: var(--f-titre); font-size: 22px; margin: 6px 0 4px; }
+  h2 { font-family: var(--f-titre); font-size: 17px; margin: 26px 0 8px; color: var(--texte); }
+  .note { color: var(--texte2); font-size: 13px; margin: 0 0 10px; }
+  .themes { display: flex; flex-wrap: wrap; gap: 14px; }
+  .ecran { width: 330px; border-radius: 18px; padding: 16px 14px 18px; background: var(--fond); color: var(--texte); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 1px rgba(128,128,128,.35); }
+  .nomtheme { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--texte2); }
+  .logo { display: flex; gap: 6px; justify-content: center; margin: 4px 0 2px; }
+  .logo .carte { width: 44px; }
+  .slogan { text-align: center; color: var(--texte2); font-size: 14px; margin: 0 0 4px; }
+  .bouton { background: var(--bien); color: var(--sur-bien); border-radius: 14px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .bouton b { font-family: var(--f-titre); font-size: 22px; } .bouton span { opacity: .8; font-size: 13px; }
+  .barre { display: flex; justify-content: space-between; align-items: flex-end; }
+  .chrono { font-family: var(--f-chiffres); font-weight: 700; font-size: 38px; line-height: 1; }
+  .stats { display: flex; gap: 14px; text-align: right; } .stats div { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--texte2); } .stats b { display: block; font-family: var(--f-chiffres); font-size: 20px; color: var(--texte); letter-spacing: 0; }
+  .grille-jeu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  /* cartes : dos (couleur de tuile du thème), face (couleur de la carte), trouvée (face + coche) */
+  .carte { aspect-ratio: 1; border-radius: 18%; position: relative; background: var(--tuile); box-shadow: inset 0 0 0 2px var(--bordure); }
+  .carte.dos::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--texte2); opacity: .28; }
+  .carte.face { box-shadow: none; }
+  .carte.attente { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .carte.trouvee { box-shadow: none; }
+  .carte.trouvee::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: var(--coche); }
+  .carte .lettre { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--f-chiffres); font-weight: 700; font-size: 24px; }
+  .palettes { display: flex; flex-wrap: wrap; gap: 22px; }
+  .pal { background: var(--panneau); border-radius: 16px; padding: 14px; width: 330px; }
+  .pal .titre-pal { font-weight: 600; margin-bottom: 2px; } .pal .detail { font-size: 12px; color: var(--texte2); margin-bottom: 10px; line-height: 1.5; }
+  .pal .sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .pal .sw .carte { box-shadow: none; }
+  .dos-themes { display: flex; flex-wrap: wrap; gap: 12px; }
+  .dos-themes .bloc { border-radius: 14px; padding: 12px; display: flex; gap: 8px; align-items: center; }
+  .dos-themes .carte { width: 54px; }
+</style>
+</head>
+<body>
+<div id="app" style="min-height:0"></div>
+<script src="socle/socle.js"></script>
+<script>
+const PALETTES = {
+  A: ["#CC79A7", "#AAFF66", "#117733", "#6600CC", "#882255", "#999933", "#33BBEE", "#EE3377", "#BBBBBB", "#0077BB", "#332288", "#AA4499"],
+  B: ["#F20D0D", "#F59E47", "#CBCB0B", "#80F20D", "#47F547", "#0BCB6B", "#0DF2F2", "#479EF5", "#0B0BCB", "#7F0DF2", "#F547F5", "#CB0B6B"],
+};
+const INFOS = {
+  A: "Écart de couleur le plus faible entre deux couleurs : 11,6 (vue normale) · 9,4 / 9,3 / 11,6 (daltonisme deutéran / protan / tritan). Choisie par calcul pour que deux couleurs ne se ressemblent jamais.",
+  B: "Écart de couleur le plus faible : 6,1 (vue normale) · 3,2 / 1,2 / 5,7 (daltonisme). Plus « joyeuse », mais certaines couleurs se confondent, surtout pour un daltonien.",
+};
+const C = Socle.couleurs;
+const el = (tag, cls, txt, st) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (st) Object.assign(e.style, st); return e; };
+function appliquer(cont, nom) {
+  const P = C.calculerPalette(Socle.THEMES[nom]);
+  for (const [k, v] of Object.entries(P)) if (typeof v === "string") cont.style.setProperty("--" + k.replace(/_/g, "-"), v);
+  cont.style.setProperty("--coche", "#fff");
+  return P;
+}
+function carte(etat, couleur, lettre) {
+  const e = el("div", "carte " + etat);
+  if (couleur) { e.style.background = couleur; const t = C.contraste(couleur, "#ffffff", "#14182a"); e.style.setProperty("--coche", t); if (lettre) { const l = el("div", "lettre", lettre); l.style.color = t; e.append(l); } }
+  return e;
+}
+function logo(pal) {
+  const l = el("div", "logo"); [..."REMOMY"].forEach((ch, i) => l.append(carte("face", pal[[0, 6, 2, 7, 3, 9][i]], ch))); return l;
+}
+function ecranJeu(nom, pal) {
+  const e = el("div", "ecran"); const P = appliquer(e, nom);
+  e.append(el("div", "nomtheme", "Thème : " + (Socle.NOMS_THEMES[nom] || nom)), logo(pal), el("div", "slogan", "Le Memory revisité."));
+  const b = el("div", "bouton"); b.append(el("b", null, "Solo"), el("span", null, "Réglages, statistiques")); e.append(b);
+  const barre = el("div", "barre"); barre.append(el("div", "chrono", "00:42"));
+  const s = el("div", "stats"); [["Tentatives", "7"], ["Séries", "2/8"]].forEach(([t, v]) => { const d = el("div", null, t); d.append(el("b", null, v)); s.append(d); });
+  barre.append(s); e.append(barre);
+  const g = el("div", "grille-jeu");
+  // 4×4 = 8 couleurs ; cases 0 et 5 (couleur 0) et 2 et 9 (couleur 1) trouvées ; case 6 (couleur 2) retournée, on attend la seconde
+  const cases = [0, 3, 1, 4, 5, 0, 2, 6, 7, 1, 3, 7, 5, 6, 4, 2], trouvees = new Set([0, 5, 2, 9]), attente = new Set([6]);
+  cases.forEach((c, i) => g.append(trouvees.has(i) ? carte("trouvee", pal[c]) : attente.has(i) ? carte("face attente", pal[c]) : carte("dos")));
+  e.append(g); return e;
+}
+const app = document.body;
+const h1 = el("h1", null, "REMOMY — aperçu des écrans (maquette jetable)"); app.append(h1, el("p", "note", "Palette A utilisée ci-dessous. Dos des cartes = couleur « tuile » de chaque thème ; carte retournée en attente = anneau de la couleur d'accent ; série trouvée = coche."));
+app.append(el("h2", null, "Écran de jeu et accueil, dans 3 thèmes"));
+const th = el("div", "themes"); ["PLATEAU DE NUIT", "PAPIER", "CONTRASTE ÉLEVÉ"].forEach(n => th.append(ecranJeu(n, PALETTES.A))); app.append(th);
+app.append(el("h2", null, "Palettes de 12 couleurs (au choix)"));
+const pals = el("div", "palettes");
+for (const k of ["A", "B"]) {
+  const p = el("div", "pal"); appliquer(p, "PLATEAU DE NUIT");
+  p.append(el("div", "titre-pal", k === "A" ? "A · Lisible, y compris pour un daltonien (recommandée)" : "B · Vive et contrastée"), el("div", "detail", INFOS[k]));
+  const sw = el("div", "sw"); PALETTES[k].forEach(c => sw.append(carte("face", c))); p.append(sw); pals.append(p);
+}
+app.append(pals);
+app.append(el("h2", null, "Dos des cartes dans d'autres thèmes"));
+const dt = el("div", "dos-themes");
+["CLASSIQUE TV", "ARCADE", "SAKURA", "MATRIX", "BORDEAUX", "GAMEBOY"].forEach(n => { const b = el("div", "bloc"); appliquer(b, n); b.style.background = "var(--fond)"; b.append(el("div", "nomtheme", Socle.NOMS_THEMES[n] || n)); b.append(carte("dos"), carte("face", PALETTES.A[1]), carte("trouvee", PALETTES.A[6])); dt.append(b); });
+app.append(dt);
+Socle.chargerTheme();
+</script>
+</body>
+</html>

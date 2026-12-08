@@ -1,0 +1,44 @@
+# Site (GitHub Pages) : construit le site (jeu + socle) et le publie, puis crée la release de la version.
+name: Site (GitHub Pages)
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'claude/**', 'maquettes/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: socle
+        run: echo "commit=$(python3 -c "import json;print(json.load(open('socle.lock'))['commit'])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { repository: Vicovert/SOCLE_JEUX, ref: "${{ steps.socle.outputs.commit }}", path: socle_jeux }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 outils/construire_site.py _site --socle socle_jeux
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Deuxième essai après 20 s
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 20
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Release GitHub de la version
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V="$(cat VERSION)"
+          if gh release view "$V" >/dev/null 2>&1; then echo "release $V déjà créée"; exit 0; fi
+          git log -1 --format=%b > notes.txt
+          gh release create "$V" --target "$GITHUB_SHA" --title "REMOMY $V" --notes-file notes.txt
