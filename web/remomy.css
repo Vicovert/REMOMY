@@ -1,0 +1,19 @@
+/* REMOMY — écran de jeu (les couleurs viennent du thème du socle) */
+.page-jeu { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.jeu-titre { font-size: 16px; }
+.jeu-barre { display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 20px 0; }
+.jeu-chrono { font-family: var(--f-chiffres); font-weight: 700; font-size: 38px; line-height: 1; }
+.jeu-stats { display: flex; gap: 16px; text-align: right; }
+.jeu-stats div { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--texte2); }
+.jeu-stats b { display: block; font-family: var(--f-chiffres); font-size: 20px; color: var(--texte); letter-spacing: 0; }
+.jeu-zone { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px 16px 16px; }
+.jeu-grille { position: relative; flex: none; }
+.carte { position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; border-radius: 18%; -webkit-tap-highlight-color: transparent; }
+.carte-int { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--t-ret, 300ms) ease; }
+.carte[data-etat=visible] .carte-int, .carte[data-etat=trouvee] .carte-int { transform: rotateY(180deg); }
+.carte .dos, .carte .face { position: absolute; inset: 0; border-radius: 18%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.carte .dos { background: var(--tuile); box-shadow: inset 0 0 0 2px var(--bordure); }
+.carte .dos::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--texte2); opacity: .28; }
+.carte .face { transform: rotateY(180deg); }
+.carte[data-etat=trouvee] .face::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * .5); font-weight: 700; color: var(--coche); }
+.carte.attente { outline: 3px solid var(--accent); outline-offset: 2px; }
