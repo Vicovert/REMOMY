@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.8 — en ligne (08/12/2026)
+- Multijoueur : plus d'animation de début ; « Temps par joueur » réglable par l'hôte (10, 15, 30 ou 60 s, 15 s par défaut).
+
 ## 1.7 — en ligne (08/12/2026)
 - Multijoueur : salons du socle 1.4 (créer, rejoindre par code ou liste, mot de passe, spectateurs, relais de l'hôte, reprise).
 - Réglages du salon = réglages du solo (repris du solo de l'hôte, qui suit les changements faits dans le salon).
