@@ -51,7 +51,7 @@
     ecran(entete("", menuSolo), h("div.rg.page-parametres", {}, h("div.rg-titre", {}, "Paramètres"),
       ...groupeReglages("Partie",
         ligneReglage("regle", "Cartes identiques", segments([2, 3, 4], c.n, reglerN), { desc: "Combien de cartes à retrouver à chaque fois" }),
-        ligneReglage("lignes", "Grille", segments(liste, `${c.grille[0]}×${c.grille[1]}`, reglerGrille), { desc: "Colonnes × lignes", large: true }),
+        ligneReglage("lignes", "Grille", segments(liste, `${c.grille[0]}×${c.grille[1]}`, reglerGrille), { desc: "Colonnes × lignes", dessous: true }),
         ligneReglage("rafraichir", "Animation de début", caseACocher("Activée", c.animation, v => cfg.maj({ animation: v })), { desc: "Cartes montrées dans l'ordre, puis mélangées" }))));
   }
   Socle.nommerEcran(parametres, "Paramètres");
