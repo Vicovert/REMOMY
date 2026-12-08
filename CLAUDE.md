@@ -16,6 +16,11 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   SMOUT publie en fusion depuis le 08/12/2026 (vérifié dans sa copie : `DOSSIERS_SMOUT` dans
   `outils/publier_regles.py`) : REMOMY peut publier `remomy` (et le socle `socle`) en fusion lui aussi.
 
+- **Socle commun** : dépôt `Vicovert/SOCLE_JEUX` (copie de travail `/home/user/socle_jeux`), sans site à lui :
+  ses fichiers sont copiés dans le site de chaque jeu à la publication. Liens joueurs : un par jeu
+  (`vicovert.github.io/SMOUT/`, `vicovert.github.io/REMOMY/`). Thème et connexion partagés entre jeux du socle.
+- Conception complète : `docs/superpowers/specs/2026-12-08-remomy-design.md`.
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons

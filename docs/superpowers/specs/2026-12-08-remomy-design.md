@@ -48,14 +48,15 @@ par chaque futur jeu.
 
 ## Architecture
 ### Dépôts et sites
-- **Socle** : dépôt GitHub public `Vicovert/SOCLE` (nom à confirmer par Victor), site
-  `https://vicovert.github.io/SOCLE/`. Chaque version majeure est servie à part : `/v1/socle.js`,
-  `/v1/socle.css`. Une correction dans `v1` profite à tous les jeux ; un changement incompatible crée `v2`
-  (les jeux passent à `v2` quand ils sont prêts).
-- **REMOMY** : ce dépôt (public, vérifié le 08/12/2026), site `https://vicovert.github.io/REMOMY/`. `index.html` charge le socle `v1`, puis
-  `remomy.js` et `remomy.css`.
-- Pendant le développement et dans les tests, REMOMY peut charger une copie locale du socle (même code),
-  pour ne pas dépendre du site en ligne.
+- **Socle** : dépôt GitHub public `Vicovert/SOCLE_JEUX` (créé par Victor le 08/12/2026). **Pas de site à
+  lui** : les joueurs n'ouvrent que le lien de chaque jeu. Le socle publie des versions (`v1.0`, `v1.1`…,
+  marquées dans son dépôt) ; au moment de publier un jeu, son workflow récupère la version du socle choisie
+  par ce jeu et copie ses fichiers dans le site du jeu (`/socle/socle.js`, `/socle/socle.css`). Un souci dans
+  le socle ne touche donc pas un jeu déjà en ligne ; une correction du socle arrive dans un jeu à sa
+  prochaine mise à jour (changer la version du socle utilisée = une mise à jour du jeu).
+- **REMOMY** : ce dépôt (public, vérifié le 08/12/2026), site `https://vicovert.github.io/REMOMY/`. `index.html` charge la copie du socle,
+  puis `remomy.js` et `remomy.css`.
+- Pendant le développement et dans les tests, REMOMY utilise une copie locale du dépôt socle.
 
 ### Contenu du socle (repris de `web/smout.js` et `web/style.css` de SMOUT, réorganisé)
 - Composants : `ecran`, `bouton`, `tuile`, `entete`, `boutonRetour`, `dialogue`, `superposition`,
@@ -68,7 +69,7 @@ par chaque futur jeu.
   objets `Compte`, `Pseudos`, `Amis`, présence (« Léa joue à REMOMY »), invitations vers un salon de n'importe
   quel jeu.
 - Règles de `/socle` et leur publication en fusion (workflow + script, secret `FIREBASE_SA` dans le dépôt
-  socle).
+  `SOCLE_JEUX`).
 - **Stockage local** (choix de Claude) : tous les sites sont sur `vicovert.github.io`, donc partagent le
   stockage du navigateur. Le socle range sa session et ses réglages communs (thème, pseudo) sous des clés
   `socle_*` : connexion et thème partagés automatiquement entre les jeux branchés sur le socle. Il ne lit
@@ -146,7 +147,8 @@ Structure proposée (le constructeur peut l'ajuster) :
 
 ## Phases
 1. **Socle visuel + REMOMY solo, sans Firebase** : dépôt socle (composants, thèmes, menus), site REMOMY
-   jouable en solo, stats locales, tests. Avant le code : aperçu des écrans et de la palette à valider.
+   jouable en solo, stats locales, tests. Les entrées Compte, Amis, Profil et Multijoueur sont **cachées**
+   tant qu'elles ne fonctionnent pas (décision de Victor) ; elles apparaissent en phase 2 et 3. Avant le code : aperçu des écrans et de la palette à valider.
 2. **Socle en ligne** : compte, pseudo unique, code ami, amis, profil, présence, règles `/socle`.
    Question à trancher à ce moment-là : reprendre (copier) les amis et pseudos existants de SMOUT
    (`/v7`, en lecture seule) dans `/socle`, ou repartir de zéro.
