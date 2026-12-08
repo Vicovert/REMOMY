@@ -26,6 +26,15 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   la copie de lecture de SMOUT (`vicovert/smout`). Le modifier par Claude (carte d'approbation) ou dans le
   menu de l'environnement en haut de la conversation.
 
+- **Plateforme multi-jeux (décision de Victor, 08/12/2026)** : tout le système commun aux jeux (compte, amis,
+  et le reste à définir) va dans `SOCLE_JEUX` ; chaque dépôt de jeu ne garde que ce qui lui est propre.
+  L'agent RÉMOMY (ce canal) met en place le socle et la séparation Firebase ; les agents des autres jeux
+  (dont SMOUT) ont aussi accès en écriture à `SOCLE_JEUX` mais attendent que tout soit en place.
+- **Coordination sur `SOCLE_JEUX`** : ne jamais rien y faire (modifier, pousser, fusionner, publier, lancer un
+  workflow) si un événement ou une action y est en cours (PR ouverte, workflow actif, branche récente d'un
+  autre agent, migration). Avant toute écriture : vérifier PR ouvertes, runs actifs et derniers commits ;
+  en cas de doute, ne rien faire et demander à Victor.
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons
