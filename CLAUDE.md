@@ -134,6 +134,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   écrit `version.json`, ajoute `?v=<version>` aux liens.
 - `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu. On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
+- Appli installable : `web/manifest.webmanifest`, `web/icones/` (dessinées par `outils/faire_icones.js`, option B),
+  `sw.js` généré à la construction du site (cache de tous les fichiers, version.json toujours en ligne).
 
 ## Tests
 - Local, un seul groupe à la fois : `SOCLE_DIR=/home/user/socle_jeux tests/lancer.sh logique|web|themes`.

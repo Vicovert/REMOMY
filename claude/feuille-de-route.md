@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.1 — en ligne (08/12/2026)
+- Appli installable : manifeste, icônes (option B : cartes avec un R), service worker, ouverture hors connexion.
+- Fenêtre « Mise à jour » sur l'accueil quand une version plus récente est en ligne.
+
 ## 1.0 — en ligne (08/12/2026)
 - Socle visuel commun (`SOCLE_JEUX`) : thèmes, menus, composants repris de SMOUT.
 - Solo : grille de couleurs, 2/3/4 cartes identiques, animation de début (désactivable), chronomètre,
