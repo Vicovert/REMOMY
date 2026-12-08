@@ -42,7 +42,7 @@
     const pm = new Remomy.PartieMulti({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, cases, ordre, debutMs });
     pm.delaiDebut = v.animation ? dureeAnim + 500 : 500;
     let applique = 0, envoi = false, essaiPasse = -1, joueurs = {}, serveur = 0, finie = false, pret = !avecAnim;
-    const noms = {};
+    const noms = {}, depuis = {};
 
     const elQui = h("div.qui"), elTemps = h("div.temps"), elJauge = h("div"), elJoueurs = h("div.mj-joueurs");
     const barre = h("div.mj-barre", {}, h("div.mj-tour", {}, elQui, elTemps), h("div.mj-jauge", {}, elJauge), elJoueurs);
@@ -70,17 +70,19 @@
     Remomy.ecranPartie({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, animation: avecAnim, cases, partie: pm.p, multi });
     const api = multi.api;
     if (new URLSearchParams(location.search).get("test") === "1") window.REMOMY_MULTI = { pm, cases };
-    // tour qui doit passer : joueur actif parti ou absent (tout de suite), temps dépassé (le joueur actif lui-même, sinon un autre
+    // tour qui doit passer : joueur actif parti ou absent (après 5 s), temps dépassé (le joueur actif lui-même, sinon un autre
     // 2,5 s plus tard). Plusieurs écritures possibles : seule la première est acceptée (même numéro d'entrée).
     function verifierEcheance() {
       if (M.spectateur || finie || !pret || essaiPasse === applique) return;
       const now = FB.maintenant() * 1000, ech = pm.echeance();
-      const absent = !present(pm.actif);
+      // absent : parti ou sans nouvelles depuis 25 s, et toujours absent 5 s plus tard (un rechargement de page ne fait pas perdre la main)
+      if (present(pm.actif)) delete depuis[pm.actif]; else depuis[pm.actif] = depuis[pm.actif] || now;
+      const absent = !!depuis[pm.actif] && now - depuis[pm.actif] >= 5000;
       if (!(absent || (pm.actif === moi && now >= ech) || now >= ech + 2500)) return;
       essaiPasse = applique;
       ecrire({ y: "p", j: pm.actif, v: pm.suivant(present) }).then(ok => { if (!ok) setTimeout(() => { if (essaiPasse === applique) essaiPasse = -1; }, 1500); });
     }
-    const minuteur = setInterval(() => { if (gen !== M.gen) return clearInterval(minuteur); majBarre(); }, 250);
+    const minuteur = setInterval(() => { if (gen !== M.gen) return clearInterval(minuteur); majBarre(); verifierEcheance(); }, 250);
     Socle.dom.ajouterNettoyage(() => clearInterval(minuteur));
     (async () => {
       while (gen === M.gen && M.lobby) {
