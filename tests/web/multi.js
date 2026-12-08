@@ -1,5 +1,5 @@
 // Multijoueur de RÉMOMY contre le faux serveur Firebase du socle ($SOCLE_DIR/tests/fb/serveur.js), qui applique les vraies règles
-// (/socle du socle + database.rules.json de RÉMOMY). Trois robots (navigateurs séparés) : réglages du salon = ceux du solo de
+// (/socle du socle + database.rules.json de RÉMOMY ; pas d'animation de début, temps par joueur réglable). Trois robots (navigateurs séparés) : réglages du salon = ceux du solo de
 // l'hôte, partie chacun son tour (série trouvée = 1 point et on rejoue, tour raté = au suivant), rechargement en pleine partie,
 // joueur qui quitte (sauté), temps du tour dépassé (au suivant), fin, classement, « Rejouer dans ce salon ».
 const puppeteer = require("puppeteer-core");
