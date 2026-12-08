@@ -2,7 +2,7 @@
 """Construit le site de REMOMY : python3 outils/construire_site.py <sortie> [--socle <dossier>]
 Copie web/, construit le socle dans <sortie>/socle/, écrit version.json et ajoute ?v=<version> aux liens de index.html.
 Le socle vient de --socle, sinon de $SOCLE_DIR, sinon d'un clone de Vicovert/SOCLE_JEUX au commit de socle.lock."""
-import json, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -16,6 +16,33 @@ def trouver_socle(arg):
     subprocess.run(["git", "-C", d, "fetch", "-q", "--depth", "1", "https://github.com/Vicovert/SOCLE_JEUX", verrou["commit"]], check=True)
     subprocess.run(["git", "-C", d, "checkout", "-q", "FETCH_HEAD"], check=True)
     return d
+
+SW = """// Généré par outils/construire_site.py : met le jeu en cache pour qu'il s'ouvre sans connexion (appli installable).
+const CACHE = "__CACHE__";
+const FICHIERS = __FICHIERS__;
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.endsWith("/version.json")) return;  // le numéro de version : toujours en ligne
+  // pages : réseau d'abord (dernière version), cache si hors connexion ; fichiers : cache d'abord
+  e.respondWith(e.request.mode === "navigate"
+    ? fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put("./", c)); return r; }).catch(() => caches.match("./"))
+    : caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+});
+"""
+
+def ecrire_sw(sortie, version):
+    fichiers, empreinte = [], hashlib.sha256()
+    for d, _, fs in sorted(os.walk(sortie)):
+        for f in sorted(fs):
+            chemin = os.path.relpath(os.path.join(d, f), sortie).replace(os.sep, "/")
+            if chemin in ("sw.js", "version.json") or chemin.endswith(".txt"):
+                continue
+            fichiers.append(chemin); empreinte.update(chemin.encode()); empreinte.update(open(os.path.join(d, f), "rb").read())
+    cache = f"remomy-{version}-{empreinte.hexdigest()[:10]}"
+    liste = ["./"] + [x for x in fichiers if x != "index.html"]
+    open(os.path.join(sortie, "sw.js"), "w", encoding="utf-8").write(SW.replace("__CACHE__", cache).replace("__FICHIERS__", json.dumps(liste)))
 
 def main():
     a = sys.argv[1:]
@@ -31,7 +58,9 @@ def main():
     p = os.path.join(sortie, "index.html")
     html = open(p, encoding="utf-8").read()
     html = re.sub(r'((?:src|href)="(?!https?:|data:)[^"?]+\.(?:js|css))"', lambda m: m.group(1) + "?v=" + version + '"', html)
+    html = html.replace("__VERSION__", version)
     open(p, "w", encoding="utf-8").write(html)
+    ecrire_sw(sortie, version)
     print("site construit dans", sortie, "(version " + version + ")")
 
 main()

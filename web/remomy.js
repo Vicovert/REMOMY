@@ -1,9 +1,9 @@
 /* REMOMY — accueil, menu solo, paramètres, résultats, statistiques (le jeu lui-même est dans grille.js). */
 "use strict";
 (function () {
-  const { h, ecran, entete, bouton, segments, interrupteur, ligneReglage, groupeReglages, mmss, svg } = Socle.dom;
+  const { h, ecran, entete, bouton, segments, interrupteur, ligneReglage, groupeReglages, mmss, svg, dialogue } = Socle.dom;
   const cfg = Socle.configJeu("remomy");
-  let version = "1.0";
+  const VERSION = window.VERSION_APP || "0";   // numéro de la version chargée (écrit dans index.html à la construction du site)
 
   /* ---- réglages (toujours corrigés : jamais de partie impossible) */
   Remomy.config = function () {
@@ -104,16 +104,33 @@
   }
   Socle.nommerEcran(statistiques, "Statistiques");
 
+  /* ---- mise à jour : une version plus récente est en ligne → proposer de la charger (jamais en pleine partie) */
+  const plusRecente = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  let derniere = null, proposee = false;
+  async function verifierVersion() {
+    try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).version; if (v && plusRecente(v, VERSION)) { derniere = v; proposer(); } } catch (e) {}
+  }
+  async function proposer() {
+    if (!derniere || proposee || !Socle.enAccueil || document.querySelector(".voile:not(.cache)")) return;
+    proposee = true;
+    if (await dialogue("Mise à jour", `La version ${derniere} est disponible (tu as la ${VERSION}).`, [["Plus tard", false, "discret"], ["Mettre à jour", true]])) {
+      try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await Promise.race([r.update(), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
+      try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+      sessionStorage.setItem("sw_recharge", "1"); location.replace(location.pathname + "?maj=" + Date.now());
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(); });
+
   /* ---- démarrage */
-  Remomy.demarrer = async function () {
+  Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
-    if (!direct) { try { const r = await fetch("version.json?t=" + Date.now()); if (r.ok) version = (await r.json()).version || version; } catch (e) {} }
-    Socle.demarrer({ id: "remomy", nom: "REMOMY", version, slogan: "Le Memory revisité.", logo,
+    Socle.demarrer({ id: "remomy", nom: "REMOMY", version: VERSION, slogan: "Le Memory revisité.", logo,
       entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" }],
       statistiques });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
     if (direct) Remomy.ecranPartie({ n: +(q.get("n") || 2), colonnes: +q.get("c"), lignes: +(q.get("l") || 4), animation: q.get("anim") !== "0",
       surFin: r => document.body.setAttribute("data-fin", JSON.stringify(r)), surQuitter: menuSolo });
+    if (!direct) setTimeout(verifierVersion, 1500);
   };
   Remomy.menuSolo = menuSolo; Remomy.parametres = parametres; Remomy.resultats = resultats; Remomy.ecranStats = statistiques; Remomy.lancerPartie = lancerPartie;
 })();

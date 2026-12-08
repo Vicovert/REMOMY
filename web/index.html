@@ -5,16 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>REMOMY</title>
 <meta name="theme-color" content="#0B1226">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="REMOMY">
 <link rel="stylesheet" href="socle/socle.css">
 <link rel="stylesheet" href="remomy.css">
 </head>
 <body>
 <div id="app"></div>
+<script>window.VERSION_APP = "__VERSION__";</script>
 <script src="socle/socle.js"></script>
 <script src="logique.js"></script>
 <script src="grille.js"></script>
 <script src="remomy.js"></script>
-<script>Remomy.demarrer();</script>
+<script>Remomy.demarrer();
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  // une nouvelle version prend le relais : rechargement unique, sauf en pleine partie
+  const avait = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (avait && !Socle.enJeu && !sessionStorage.getItem("sw_recharge")) { sessionStorage.setItem("sw_recharge", "1"); location.reload(); } });
+  navigator.serviceWorker.register("sw.js").then(r => { r.update().catch(() => {}); }).catch(() => {});
+}
+</script>
 </body>
 </html>
