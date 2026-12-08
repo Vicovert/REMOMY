@@ -27,3 +27,6 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
 ## 1.4 — 08/12/2026
 - Amis qui ne jouent qu'à SMOUT affichés avec leur pseudo SMOUT ; pseudo SMOUT non réservé repris (socle 1.2).
+
+## 1.5 — 08/12/2026
+- « À votre rythme » de retour dans le menu Solo.
