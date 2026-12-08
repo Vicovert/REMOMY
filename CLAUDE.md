@@ -11,7 +11,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   Environ 15 joueurs max, entre proches.
 - **Architecture Firebase** : une seule base, celle du projet `smout-multi` (comptes communs à tous les jeux).
   Chaque dépôt possède ses dossiers racine et ne publie QUE ses règles, « en fusion » (lire les règles en
-  ligne, remplacer ses dossiers, garder les autres) : SMOUT = `lobbies`, `v5`, `v7` ; socle = `socle` ;
+  ligne, remplacer ses dossiers, garder les autres) : SMOUT = `lobbies`, `v5`, `v7`, `smout` (depuis SMOUT 11.6 ;
+  `/v7` devient une archive en lecture seule, lue par le socle pour la reprise des anciens comptes) ; socle = `socle` ;
   REMOMY = `remomy`. REMOMY ne touche jamais aux dossiers de SMOUT (ni règles, ni données).
   SMOUT publie en fusion depuis le 08/12/2026 (vérifié dans sa copie : `DOSSIERS_SMOUT` dans
   `outils/publier_regles.py`). Les règles de `socle` sont publiées par le dépôt `SOCLE_JEUX`, celles de
@@ -118,7 +119,7 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 
 ### E. Firebase et sécurité
 - **E1.** Base Firebase partagée : le dépôt REMOMY ne possède que `/remomy` (règles et données). Il ne publie
-  jamais de règles pour `/lobbies`, `/v5`, `/v7` (SMOUT) ni pour `/socle` (publiées par `SOCLE_JEUX`), et le
+  jamais de règles pour `/lobbies`, `/v5`, `/v7`, `/smout` (SMOUT) ni pour `/socle` (publiées par `SOCLE_JEUX`), et le
   code propre à REMOMY n'écrit que sous `/remomy`. Seul le code du socle, intégré au site, écrit sous `/socle`
   (compte, amis du joueur connecté).
 - **E2.** Règles de `/remomy` publiées automatiquement par un workflow GitHub, en fusion : seule la clé
