@@ -61,6 +61,10 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
     stats() { return { ...this.s }; }
   }
 
+  // palette validée par Victor (08/12/2026) : 12 couleurs, écart minimal ΔE2000 11,6 (9,3 pour un daltonien)
+  const COULEURS_CARTES = ["#CC79A7","#AAFF66","#117733","#6600CC","#882255","#999933","#33BBEE","#EE3377","#BBBBBB","#0077BB","#332288","#AA4499"];
+
+  Remomy.COULEURS_CARTES = COULEURS_CARTES;
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
 })();

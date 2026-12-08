@@ -94,7 +94,13 @@ par chaque futur jeu.
   distinguent mal, surtout pour un daltonien). Les grilles plus grandes viendront avec les symboles.
 - **Animation de début** : case à cocher, activée par défaut. Désactivée : la partie commence directement
   face cachée, mélangée.
-- La palette de couleurs des cartes est un choix graphique : proposée à Victor (aperçu) avant d'être codée.
+- **Palette des cartes (validée par Victor le 08/12/2026)** : palette « A », 12 couleurs lisibles y compris pour
+  un daltonien : `#CC79A7 #AAFF66 #117733 #6600CC #882255 #999933 #33BBEE #EE3377 #BBBBBB #0077BB #332288 #AA4499`
+  (écart minimal ΔE2000 : 11,6 vue normale, 9,4 deutéranopie, 9,3 protanopie, 11,6 tritanopie ; l'objectif
+  initial de 25 est impossible avec 12 couleurs).
+- **Aspect validé** : logo REMOMY en 6 cartes colorées ; dos des cartes = couleur « tuile » du thème avec un point
+  central ; carte trouvée = sa couleur + une coche ; carte retournée en attente = anneau de la couleur d'accent ;
+  aperçu de thème générique (Couleur 1 / Couleur 2 / Couleur discrète).
 
 ### Début de partie
 1. Au lancement, on tire la position réelle de chaque carte (mélange de Fisher-Yates). C'est la seule
