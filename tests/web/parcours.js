@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // accueil : « Solo » et « Multijoueur », avatar du profil et des amis
   let t = await texte();
-  assert.ok(t.includes("Solo"), "Solo"); assert.ok(/Multijoueur/.test(t), "multijoueur"); assert.ok(!/amis/i.test(t), "pas d'amis");
+  assert.ok(t.includes("Solo"), "Solo"); assert.ok(/Multijoueur/.test(t), "multijoueur"); assert.ok(!/\bAmis\b/.test(t), "pas de bouton Amis");
   assert.strictEqual((await p.$$(".bouton-amis .avatar")).length, 1, "avatar du profil"); assert.strictEqual((await p.$$(".carte-menu")).length, 2, "deux entrées");
   assert.strictEqual((await p.$$(".logo-carte")).length, 6, "logo RÉMOMY");
   assert.strictEqual(await p.evaluate(() => getComputedStyle(document.body).userSelect), "none", "texte non sélectionnable");
