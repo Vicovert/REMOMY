@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const paires = await p.evaluate(() => { const m = {}; REMOMY_TEST.cases.forEach((c, i) => (m[c] = m[c] || []).push(i)); return Object.values(m); });
     for (const s of paires) for (const i of s) await p.evaluate(i => document.querySelector(`.carte[data-i="${i}"]`).click(), i);
   };
-  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties jouées\s+(\d+)/i); return m ? +m[1] : -1; };
+  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties\s+(\d+)/i); return m ? +m[1] : -1; };
 
   await ouvrirAccueil(); await p.evaluate(() => localStorage.clear()); await ouvrirAccueil();
 
@@ -39,15 +39,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // sans animation : cartes cachées dès le départ
   await cliquerTexte("Solo", ".carte-menu"); await sleep(150); await cliquerTexte("Paramètres"); await sleep(150);
-  await p.click(".case"); await sleep(100);
+  await p.click(".rg-sw"); await sleep(100);
   assert.strictEqual((await p.evaluate(() => Remomy.config())).animation, false);
   await aria("Retour"); await sleep(150); await cliquerTexte("Jouer"); await sleep(100);
   assert.ok(await p.evaluate(() => [...document.querySelectorAll(".carte")].length === 12 && [...document.querySelectorAll(".carte")].every(c => c.dataset.etat === "cachee")), "cachées dès le départ");
 
   // partie complète → résultats → menu → statistiques : 1 partie
   await jouerTout(); await p.waitForFunction(() => document.body.innerText.includes("Bravo"), { timeout: 8000 });
-  t = await texte(); assert.ok(/Tentatives\s+4/.test(t), "4 tentatives (par 3, 12 cartes) : " + t); assert.ok(/Erreurs\s+0/.test(t), "0 erreur");
-  await cliquerTexte("Menu"); await sleep(150);
+  t = await texte(); assert.ok(/Tentatives\s+4/i.test(t), "4 tentatives (par 3, 12 cartes) : " + t); assert.ok(/Erreurs\s+0/i.test(t), "0 erreur");
+  await cliquerTexte("Retour"); await sleep(150);
   await aria("Retour"); await sleep(150);   // menu solo → accueil
   assert.strictEqual(await nbParties(), 1, "1 partie dans les statistiques");
 

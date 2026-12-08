@@ -41,7 +41,7 @@
 
     const demanderQuitter = () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const page = ecran(
-      entete(h("div.jeu-titre", {}, `Par ${n} · ${colonnes}×${lignes}`), demanderQuitter, null, "Menu"),
+      entete("", demanderQuitter, null, "Solo"),
       h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
       zone);
     page.classList.add("page-jeu");
