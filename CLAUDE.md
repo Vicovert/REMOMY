@@ -7,6 +7,9 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **Jeu web uniquement** : aucune version PC (pas de Tkinter, pas d'exe).
 - **Socle commun** (comptes, amis, etc.) **séparé de SMOUT et de REMOMY**, réutilisable par tous les jeux.
 - REMOMY a ses propres données de jeu, séparées de celles de SMOUT (ne pas surcharger la base de SMOUT).
+- **Architecture Firebase (option A)** : un seul projet Firebase (`smout-multi`, comptes communs à tous les jeux),
+  plusieurs bases Realtime Database : une base « socle » (comptes, profils, amis…), une base « remomy »,
+  la base actuelle de SMOUT inchangée. Nécessite le forfait Blaze. REMOMY ne publie que les règles de SA base.
 
 ## ⚠️ TRÈS IMPORTANT — le dépôt SMOUT est en LECTURE SEULE
 
