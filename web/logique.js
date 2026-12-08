@@ -66,7 +66,8 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
      temps dépassé, joueur parti). t : heure du serveur (ms). Une entrée incohérente (pas son tour…) est ignorée. */
   const ECHEC_MS = 1000, TOUR_MS = 15000;
   class PartieMulti {
-    constructor({ n, colonnes, lignes, cases, ordre, debutMs = 0 }) {
+    constructor({ n, colonnes, lignes, cases, ordre, debutMs = 0, tourMs = TOUR_MS }) {
+      this.tourMs = tourMs;                           // temps par joueur pour jouer son tour
       this.p = new Partie({ n, colonnes, lignes, cases });
       this.ordre = [...ordre]; this.actif = this.ordre[0] || null;
       this.points = Object.fromEntries(this.ordre.map(u => [u, 0]));
@@ -92,10 +93,10 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
       }
       return ignore;
     }
-    // heure (ms, serveur) à laquelle le tour doit passer : 1 s après un tour raté, sinon 15 s après le début du tour
+    // heure (ms, serveur) à laquelle le tour doit passer : 1 s après un tour raté, sinon `tourMs` après le début du tour (15 s par défaut)
     echeance() {
       if (this.p.bloquee) return this.tDernier + ECHEC_MS;
-      return (this.segment === null ? this.debutMs + this.delaiDebut : this.segment) + TOUR_MS;
+      return (this.segment === null ? this.debutMs + this.delaiDebut : this.segment) + this.tourMs;
     }
     // joueur suivant dans l'ordre (en boucle) parmi ceux pour qui present(uid) est vrai ; personne d'autre : le joueur actif
     suivant(present) {
@@ -118,6 +119,6 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   Remomy.COULEURS_CARTES = COULEURS_CARTES;
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
-  Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS;
+  Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];
 })();
 if (typeof module !== "undefined") module.exports = Remomy;

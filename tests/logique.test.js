@@ -77,7 +77,7 @@ test("grandes_grilles : jusqu'à 36 cartes en Trio, 48 en Quatro, toujours 12 co
 });
 
 /* ---- multijoueur : journal des coups rejoué par chaque appareil */
-const multi = (ordre = ["A", "B", "C"]) => { const cases = [0, 0, 1, 1, 2, 2]; return new R.PartieMulti({ n: 2, colonnes: 3, lignes: 2, cases, ordre, debutMs: 1000 }); };
+const multi = (ordre = ["A", "B", "C"], extra = {}) => { const cases = [0, 0, 1, 1, 2, 2]; return new R.PartieMulti({ n: 2, colonnes: 3, lignes: 2, cases, ordre, debutMs: 1000, ...extra }); };
 const c = (j, i, t = 2000) => ({ y: "c", j, i, t }), pas = (j, v, t = 3000) => ({ y: "p", j, v, t });
 
 test("multi : série trouvée = 1 point et le joueur rejoue", () => {
@@ -131,4 +131,8 @@ test("multi : échéance du tour (15 s), plus l'animation au premier tour ; 1 s 
   m.appliquer(c("A", 0, 4000)); assert.strictEqual(m.echeance(), 1000 + 2500 + 15000, "une carte ne relance pas le temps");
   m.appliquer(c("A", 2, 5000)); assert.strictEqual(m.echeance(), 5000 + R.ECHEC_MS);
   m.appliquer(pas("A", "B", 6200)); assert.strictEqual(m.echeance(), 6200 + 15000);
+});
+test("multi : temps par joueur réglable (tourMs)", () => {
+  const m = multi(undefined, { tourMs: 30000 }); assert.strictEqual(m.echeance(), 1000 + 30000);
+  m.appliquer(pas("A", "B", 7000)); assert.strictEqual(m.echeance(), 7000 + 30000);
 });
