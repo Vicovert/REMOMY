@@ -53,7 +53,8 @@
 .mj-j .n { font-weight: 600; font-size: 14px; }
 .mj-j .p { font-family: var(--f-chiffres); font-weight: 700; font-size: 17px; margin-left: 2px; }
 .mj-j.actif { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panneau)); }
-.mj-j.deco { opacity: .55; }
+.mj-j.deco .avatar { opacity: .55; }
+.mj-j.deco .n, .mj-j.deco .p { color: var(--texte2); }
 @media (min-width: 900px) { .mj-barre { max-width: 900px; margin: 0 auto; width: 100%; } }
 .mj-classement { display: flex; flex-direction: column; gap: 8px; width: min(440px, 92vw); }
 .mj-ligne { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 14px; background: var(--panneau); text-align: left; }
