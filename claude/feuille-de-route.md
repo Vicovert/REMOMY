@@ -24,3 +24,6 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 - Compte (e-mail + mot de passe), pseudo unique, amis par code ami (demande puis acceptation), comme SMOUT, dans le socle 1.1.
 - Données sous `/socle` ; reprise du pseudo, du code ami, des amis et demandes de SMOUT (`/v7`, lecture seule) à la première connexion.
 - Statistiques et réglages de RÉMOMY synchronisés avec le compte.
+
+## 1.4 — 08/12/2026
+- Amis qui ne jouent qu'à SMOUT affichés avec leur pseudo SMOUT ; pseudo SMOUT non réservé repris (socle 1.2).

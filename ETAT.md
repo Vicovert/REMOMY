@@ -5,8 +5,8 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 08/12/2026**
 
 ## En ligne
-- **RÉMOMY 1.3** (solo, appli installable, compte, pseudo et amis communs aux jeux) : https://vicovert.github.io/REMOMY/
-  (déployé et vérifié le 08/12/2026, release GitHub « 1.3 »). Socle 1.1 : commit `879d762` de `SOCLE_JEUX`.
+- **RÉMOMY 1.4** (solo, appli installable, compte, pseudo et amis communs aux jeux) : https://vicovert.github.io/REMOMY/
+  (déployé et vérifié le 08/12/2026, release GitHub « 1.4 »). Socle 1.2 : commit `46b9553` de `SOCLE_JEUX`.
 - Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
 - Sauvegardes : `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
 
@@ -19,5 +19,5 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 - [x] Mettre `main` comme branche par défaut de `SOCLE_JEUX`.
 - [ ] Supprimer les branches `travail-1.0` (REMOMY et SOCLE_JEUX) et `claude/epic-pascal-o7h5cy` (REMOMY), devenues inutiles.
 - [x] Secret `FIREBASE_SA` dans SOCLE_JEUX.
-- [ ] Phase 3 : ajouter le secret `FIREBASE_SA` dans REMOMY.
-- [ ] Donner le prompt `docs/prompts/smout-passage-socle.md` à l'agent SMOUT.
+- [x] Secret `FIREBASE_SA` dans REMOMY.
+- [ ] (plus tard) Prompt d'adoption du socle pour l'agent SMOUT, quand les modules seront prêts.
