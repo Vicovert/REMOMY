@@ -1,7 +1,6 @@
 {
   "name": "RÉMOMY",
   "short_name": "RÉMOMY",
-  "description": "Le Memory revisité.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
