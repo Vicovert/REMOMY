@@ -36,6 +36,11 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   autre agent, migration). Avant toute écriture : vérifier PR ouvertes, runs actifs et derniers commits ;
   en cas de doute, ne rien faire et demander à Victor.
 
+- **Anciens joueurs et anciennes versions (décision de Victor, 09/12/2026)** : la compatibilité des anciennes versions d'un jeu avec
+  la nouvelle n'est pas à prendre en compte dans le code (protocole des salons, formats, règles : on peut changer sans repli pour
+  les anciens appareils). Pas de code de compatibilité ajouté ; on n'en retire pas non plus sans demander (ex. reprise des comptes
+  de `/v7`, qui concerne des données et non des versions).
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons

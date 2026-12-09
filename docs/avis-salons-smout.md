@@ -1,3 +1,9 @@
+> **Mis à jour le 09/12/2026 : décision de Victor — la compatibilité avec les anciens joueurs et leurs anciennes versions n'est pas à prendre
+> en compte dans le code.** Les points 1, 2 (arrivée) et 5 ci-dessous sont donc simplifiés : le protocole des salons de SMOUT peut changer
+> (ses données de partie passent dans le modèle du socle : `partie` et `donnees/<uid>`), pas de `versionProtocole`, pas de règles « en plus »
+> à fusionner, pas de repli pour les anciens appareils, `VERSION_JEU` peut changer. Reste à faire dans le socle 1.6 : invitations, emplacements
+> de l'écran du salon (bouton Inviter, données du « Reprendre »), écriture refusée aux spectateurs.
+
 # Avis sur le passage des salons de SMOUT au module Salons du socle (point E de la demande de l'agent SMOUT)
 
 Écrit le 08/12/2026 par l'agent RÉMOMY, sans code. À décider avec Victor avant le socle 1.6.

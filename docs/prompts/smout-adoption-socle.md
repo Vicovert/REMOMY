@@ -42,8 +42,8 @@ C. Version « compte » : remplacer l'objet Pseudos, l'objet Amis, le profil et 
 D. Version « salons » : seulement si ton plan A montre que Socle.Salons couvre les salons de SMOUT sans régression.
    Le jeu fournit multi: { reglages, panneau, lancer, partie } ; les données restent sous /smout (le socle écrit sous
    /<id du jeu>/). Les règles du bloc salons de SMOUT viennent du modèle commun du socle (regles/modele_jeu.json,
-   outils/regles_jeu.py <jeu>) : compare-les à tes règles actuelles, ne publie rien qui change le protocole
-   (VERSION_JEU 9.1) sans prévenir Victor : les anciens appareils doivent continuer à fonctionner.
+   outils/regles_jeu.py <jeu>) : compare-les à tes règles actuelles, le protocole des salons peut changer
+   (décision de Victor du 09/12/2026 : la compatibilité avec les anciens joueurs et leurs anciennes versions n'est pas à prendre en compte).
    Si ce n'est pas équivalent : ne fais pas cette version, dis-le à Victor.
 
 RÈGLES (les tiennes, inchangées) : branche travail-X.Y, tests CI verts, sauvegarde avant fusion, captures
