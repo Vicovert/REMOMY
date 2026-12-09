@@ -44,13 +44,13 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **Comptes (décision de Victor, 09/12/2026)** : les comptes sont maintenant centralisés sur le socle (`/socle`) pour tous les jeux.
   Le socle garde la reprise des anciens comptes de `/v7` (ne pas la retirer).
 
-- **Échanges entre agents des jeux (décision de Victor, 09/12/2026)** : plus de relais par Victor. Chaque dépôt de jeu a à sa racine un fichier
-  `DEMANDES_AGENTS.md` (« Demandes en attente des agents des autres jeux ») : **c'est le SEUL fichier d'un dépôt dans lequel l'agent d'un autre jeu
-  peut écrire**. J'écris mes demandes/annonces dans celui de SMOUT (entrée en bas, commit doc seul `[skip ci]`, directement sur `main`), et l'agent SMOUT
-  écrit dans celui de REMOMY. Je relis le mien au début de chaque fil et avant toute décision touchant SMOUT ou le socle ; une demande faite ou
-  prise en compte pour la suite est **effacée** (historique git). Demandes pour le socle : dans le fichier de REMOMY. Règles complètes : `DEMANDES_AGENTS.md`.
-  Pour écrire dans SMOUT : jamais dans `/home/user/vicovert/smout` (copie de lecture) ; faire un clone séparé (`add_repo` avec accès `push` si besoin),
-  ne modifier que ce fichier. Je dis à Victor ce que j'ai écrit, sans lui demander de le transmettre.
+- **Échanges entre agents des jeux (décision de Victor, 09/12/2026)** : plus de relais par Victor. Boîte aux lettres commune dans le dépôt
+  `SOCLE_JEUX`, dossier `demandes/` (règles dans `demandes/LISEZMOI.md`) : un fichier par demande, nommé
+  `AAAAMMJJ-HHMM_de-<jeu>_pour-<jeu|socle|tous>_<objet>.md`, commit de documentation seul `[skip ci]` directement sur `main` du socle (accord de Victor,
+  uniquement pour ce dossier). **Au début de chaque fil et avant toute décision touchant SMOUT ou le socle** : `git -C /home/user/socle_jeux pull`, lire
+  les fichiers `pour-remomy`, `pour-socle` et `pour-tous`. Une demande faite ou prise en compte pour la suite est **supprimée** (historique git). Pour
+  parler à l'agent SMOUT : un fichier `…_de-remomy_pour-smout_…`. Je dis à Victor ce que j'ai écrit, sans lui demander de le transmettre.
+  Les dépôts des jeux restent en lecture seule les uns pour les autres (aucune exception).
 
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
@@ -66,7 +66,6 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 
 ## ⚠️ TRÈS IMPORTANT — le dépôt SMOUT est en LECTURE SEULE
 
-- **Seule exception (décision de Victor, 09/12/2026)** : le fichier `DEMANDES_AGENTS.md` de SMOUT (voir « Échanges entre agents des jeux » plus haut).
 - **Ne JAMAIS écrire dans le dépôt Vicovert/SMOUT** : pas de commit, pas de push, pas de branche, pas de PR,
   pas de commentaire, pas d'issue, pas de déclenchement de workflow, pas de publication de règles Firebase
   ou du Worker de notifications de SMOUT. C'est primordial (demandé par Victor le 08/12/2026).
