@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.11 — 09/12/2026
+- Socle 1.9 : thème de chaque joueur en anneau de couleur autour de sa place dans le salon ; barre du haut du téléphone sur 2 lignes maximum, comme SMOUT.
+- Règles Firebase `/remomy` : `players/$uid/theme` (publié en fusion par le workflow).
+
 ## 1.10 — 09/12/2026
 - Socle 1.7 : « Inviter des amis » comme SMOUT (bouton + tiroir à droite), section Invitations et boutons Rejoindre/Inviter dans le panneau Amis, puce pseudo sur l'écran Multijoueur.
 - Accueil : phrase « Retrouvez les paires. » ; carte « Jouer » avec sous-titre ; aperçu et pastilles des thèmes propres à RÉMOMY ; roue Réglages retirée (page vide).
