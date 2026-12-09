@@ -48,7 +48,7 @@
       h("div.centre", { style: { flex: 1, justifyContent: "safe center", gap: "12px", padding: "0 0 40px" } },
         titre,
         h("div.t2", { style: { fontSize: "18px", margin: "6px 0 14px", textAlign: "center" } }, "À votre rythme"),
-        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "", lancerPartie)),
+        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "Toutes les paires, le plus vite possible", lancerPartie)),
         h("div.menu-ligne.petites.seule", {}, carte(".params", "engrenage", "Paramètres", resume(c), parametres))));
   }
   Socle.nommerEcran(menuSolo, "Solo");
@@ -122,9 +122,20 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(); });
 
   /* ---- démarrage */
+  // aperçu d'un thème (écran Thèmes) : chrono, grille de cartes (deux paires retournées) et bouton
+  function apercuTheme(ctx, p, l) {
+    const f = getComputedStyle(document.body);
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = p.texte2; ctx.font = `600 11px ${f.getPropertyValue("--f-texte")}`; ctx.fillText("TEMPS", l / 2, 32);
+    ctx.font = `700 28px ${f.getPropertyValue("--f-chiffres")}`; ctx.fillStyle = p.texte; ctx.fillText("01:42", l / 2, 66);
+    const t = 52, e = 8, x0 = (l - (4 * t + 3 * e)) / 2, faces = { 0: p.bien, 5: p.bien, 2: p.mal, 11: p.mal };
+    for (let i = 0; i < 12; i++) { const x = x0 + (i % 4) * (t + e), y = 92 + Math.floor(i / 4) * (t + e);
+      ctx.fillStyle = faces[i] || p.tuile; ctx.beginPath(); ctx.roundRect(x, y, t, t, 8); ctx.fill(); }
+    ctx.fillStyle = p.accent; ctx.beginPath(); ctx.roundRect(22, 282, l - 44, 38, 10); ctx.fill();
+    ctx.fillStyle = p.sur_accent; ctx.font = `600 14px ${f.getPropertyValue("--f-texte")}`; ctx.textBaseline = "middle"; ctx.fillText("Bouton principal", l / 2, 301);
+  }
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
-    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, synchro: ["remomy_stats"],
+    Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, slogan: "Retrouvez les paires.", lettresTheme: ["R", "É", "M", "O", "Y"], apercuTheme, synchro: ["remomy_stats"],
       entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" }],
       statistiques, multi: Remomy.multi });
