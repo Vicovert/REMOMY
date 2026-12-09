@@ -2,11 +2,11 @@
 
 _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historique des versions : `claude/feuille-de-route.md`._
 
-**Dernière mise à jour : 08/12/2026**
+**Dernière mise à jour : 09/12/2026**
 
 ## En ligne
-- **RÉMOMY 1.8** (solo, multijoueur chacun son tour, sans animation de début, temps par joueur réglable dans les salons du socle, appli installable, compte, pseudo et amis
-  communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.8 »). Socle 1.4 : commit `c867a6e` de `SOCLE_JEUX`.
+- **RÉMOMY 1.9** (socle 1.6 : inviter des amis dans un salon, « Rejoindre » le salon d'un ami ; solo, multijoueur chacun son tour, sans animation de début, temps par joueur réglable dans les salons du socle, appli installable, compte, pseudo et amis
+  communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.9 »). Socle 1.6 : commit `21d504b` de `SOCLE_JEUX`.
 - Règles Firebase `/remomy` publiées en fusion par REMOMY (workflow « Règles Firebase »).
 - Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
 - Sauvegardes : `sauvegarde/20261208-2207` (avant la 1.8), `sauvegarde/20261208-2051` (avant la 1.7), `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
@@ -16,7 +16,7 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
   avec de vrais joueurs. Étape 5 : prompt à l'agent SMOUT (`docs/prompts/smout-adoption-socle.md`, donné à Victor). Étapes 3 et 4 du plan (invitations, classements, statistiques dans le socle) pas commencées.
 
 - Socle 1.5 (demandé par l'agent SMOUT) : fusionné dans `main` de SOCLE_JEUX le 09/12/2026, commit `f9ad6f27402ca224ce195031d0ddeaac2c4e8062`
-  (sauvegarde `sauvegarde/20261209-0846`), tests en ligne verts, règles `/socle` inchangées. RÉMOMY reste sur le socle 1.4 (`socle.lock`).
+  (sauvegarde `sauvegarde/20261209-0846`), tests en ligne verts, règles `/socle` inchangées. Socle 1.6 (invitations, emplacements du salon, spectateur sans écriture) fusionné le 09/12/2026, commit `21d504b` ; RÉMOMY l'adopte en 1.9.
   Avis sur les salons de SMOUT : `docs/avis-salons-smout.md` (socle 1.6 à décider avec Victor).
 
 ## À faire par Victor

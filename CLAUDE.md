@@ -41,6 +41,9 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   les anciens appareils). Pas de code de compatibilité ajouté ; on n'en retire pas non plus sans demander (ex. reprise des comptes
   de `/v7`, qui concerne des données et non des versions).
 
+- **Comptes (décision de Victor, 09/12/2026)** : les comptes sont maintenant centralisés sur le socle (`/socle`) pour tous les jeux.
+  Le socle garde la reprise des anciens comptes de `/v7` (ne pas la retirer).
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons
@@ -150,7 +153,7 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   résultats, statistiques), `remomy.css`, `index.html`.
 - `outils/construire_site.py <sortie> [--socle <dossier>]` : copie `web/`, construit le socle dans `<sortie>/socle/`,
   écrit `version.json`, ajoute `?v=<version>` aux liens.
-- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu. On ne le change qu'après avoir poussé le socle.
+- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.6 : invitations d'amis dans les salons, `21d504b`). On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
 - Multijoueur (1.7) : `web/multi.js` (panneau de réglages du salon, partie, résultats ; salons = `Socle.Salons` du socle),
   `Remomy.PartieMulti` dans `logique.js` (rejoue le journal des coups `lobbies/<code>/partie/log`).
