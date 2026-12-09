@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.10 — 09/12/2026
+- Socle 1.7 : « Inviter des amis » comme SMOUT (bouton + tiroir à droite), section Invitations et boutons Rejoindre/Inviter dans le panneau Amis, puce pseudo sur l'écran Multijoueur.
+- Accueil : phrase « Retrouvez les paires. » ; carte « Jouer » avec sous-titre ; aperçu et pastilles des thèmes propres à RÉMOMY ; roue Réglages retirée (page vide).
+
 ## 1.9 — 09/12/2026
 - Socle 1.6 : « Inviter des amis » dans le salon, bandeau d'invitation, « Rejoindre » le salon d'un ami ; un spectateur ne peut rien écrire sous `partie` ni `donnees`.
 - Règles Firebase `/remomy` : bloc `invitations` ajouté (publié en fusion par le workflow).
