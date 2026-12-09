@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.9 — 09/12/2026
+- Socle 1.6 : « Inviter des amis » dans le salon, bandeau d'invitation, « Rejoindre » le salon d'un ami ; un spectateur ne peut rien écrire sous `partie` ni `donnees`.
+- Règles Firebase `/remomy` : bloc `invitations` ajouté (publié en fusion par le workflow).
+
 ## 1.8 — en ligne (08/12/2026)
 - Multijoueur : plus d'animation de début ; « Temps par joueur » réglable par l'hôte (10, 15, 30 ou 60 s, 15 s par défaut).
 
