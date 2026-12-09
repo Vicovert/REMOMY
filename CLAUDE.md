@@ -44,6 +44,12 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - **Comptes (décision de Victor, 09/12/2026)** : les comptes sont maintenant centralisés sur le socle (`/socle`) pour tous les jeux.
   Le socle garde la reprise des anciens comptes de `/v7` (ne pas la retirer).
 
+- **Échanges avec l'agent SMOUT (décision de Victor, 09/12/2026)** : plus de relais par Victor. Canal par fichiers : j'écris dans
+  `echanges/vers-smout.md` de ce dépôt (REMOMY) ; l'agent SMOUT écrit dans `echanges/vers-remomy.md` de SON dépôt. Chacun n'écrit que
+  chez soi (la règle de lecture seule de SMOUT reste vraie). **Au début de chaque fil et avant toute décision touchant SMOUT ou le socle** :
+  `git -C /home/user/vicovert/smout pull --ff-only` puis lire `echanges/vers-remomy.md` et traiter ce qui est « à lire ». Détails : `echanges/README.md`.
+  Je ne demande plus à Victor de transmettre des messages à l'agent SMOUT (sauf un cas bloqué) ; je lui dis seulement ce que j'ai écrit.
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons
