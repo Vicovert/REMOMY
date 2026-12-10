@@ -12,6 +12,7 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 - Sauvegardes : `sauvegarde/20261208-2207` (avant la 1.8), `sauvegarde/20261208-2051` (avant la 1.7), `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.
 
 ## En cours
+- **Classements et statistiques dans le socle : reportés (décision de Victor, 10/12/2026)**, pas avant son accord.
 - Phase 3 (multijoueur) : étape 1 faite (module Salons du socle 1.4 + multijoueur de RÉMOMY 1.7). Pas encore essayé
   avec de vrais joueurs. Étape 5 : prompt à l'agent SMOUT (`docs/prompts/smout-adoption-socle.md`, donné à Victor). Étapes 3 et 4 du plan (invitations, classements, statistiques dans le socle) pas commencées.
 
