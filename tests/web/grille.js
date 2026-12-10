@@ -29,8 +29,9 @@ const PALETTE = ["#CC79A7", "#AAFF66", "#117733", "#6600CC", "#882255", "#999933
     assert.ok(cs.every(c => c.etat === "visible"), "toutes visibles au début");
     const ordre = await p.evaluate(() => Remomy.ordreRange(2, 3, 4)); // [0,0,1,1,...]
     assert.deepStrictEqual(rangLigne(cs).map(c => c.couleur), ordre.map(c => hexRgb(PALETTE[c])), "couleurs rangées dans l'ordre");
-    await tout(p, "cachee"); await sleep(1500);
-    const repos = await cartes(p);
+    await tout(p, "cachee");
+    let repos = await cartes(p);  // le mélange visuel peut durer plus longtemps sur une machine lente : on attend qu'il soit fini (8 s au plus)
+    for (let t = 0; t < 40 && rangLigne(repos).map(c => c.i).join() !== [...Array(12).keys()].join(); t++) { await sleep(200); repos = await cartes(p); }
     assert.deepStrictEqual(rangLigne(repos).map(c => c.i), [...Array(12).keys()], "au repos, la carte i est à la place i");
     assert.deepStrictEqual(rangLigne(repos).map(c => c.couleur), (await p.evaluate(() => REMOMY_TEST.cases)).map(c => hexRgb(PALETTE[c])), "couleurs = tirage de la partie");
     await p.close(); console.log("grille debut_range : OK"); }
