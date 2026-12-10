@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.12 — 10/12/2026
+- Socle 1.10 : options de salon pour les jeux (règles joueur/réglages, titre des réglages, texte du bouton de lancement, demandes pour regarder) ; réglages d'une partie précédente limités aux clés du jeu. Pas de changement visible.
+
 ## 1.11 — 09/12/2026
 - Socle 1.9 : thème de chaque joueur en anneau de couleur autour de sa place dans le salon ; barre du haut du téléphone sur 2 lignes maximum, comme SMOUT.
 - Règles Firebase `/remomy` : `players/$uid/theme` (publié en fusion par le workflow).
