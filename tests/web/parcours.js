@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const paires = await p.evaluate(() => { const m = {}; REMOMY_TEST.cases.forEach((c, i) => (m[c] = m[c] || []).push(i)); return Object.values(m); });
     for (const s of paires) for (const i of s) await p.evaluate(i => document.querySelector(`.carte[data-i="${i}"]`).click(), i);
   };
-  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties jouées\s+(\d+)/i); return m ? +m[1] : -1; };
+  const nbParties = async () => { await aria("Statistiques"); await sleep(200); const m = (await texte()).match(/Parties jouées\s+Solo \d+ · Multijoueur \d+\s+(\d+)/i); return m ? +m[1] : -1; };
 
   await ouvrirAccueil(); await p.evaluate(() => localStorage.clear()); await ouvrirAccueil();
 
@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await cliquerTexte("Solo", ".carte-menu"); await sleep(150); await cliquerTexte("Paramètres"); await sleep(150);
   await cliquerTexte("4×5"); await sleep(100);
   assert.deepStrictEqual(await p.evaluate(() => Remomy.config()), { n: 2, grille: [4, 5], animation: true });
-  await cliquerTexte("3", ".rg-seg button"); await sleep(200);
+  await cliquerTexte("Trio", ".rg-seg button"); await sleep(200);
   assert.deepStrictEqual(await p.evaluate(() => Remomy.config()), { n: 3, grille: [3, 4], animation: true }, "grille_corrigee");
   assert.ok((await p.$$eval(".rg-seg button.on", bs => bs.map(x => x.textContent))).includes("3×4"), "3×4 sélectionné à l'écran");
   await ouvrirAccueil();

@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.14 — 10/12/2026
+- Réglages « cartes identiques » renommés Duo / Trio / Quatro (solo et salon).
+- Statistiques sur le module du socle (1.12) : total, solo par format (parties, meilleur temps, temps moyen, tentatives, ratio d'erreurs), multijoueur (parties, victoires, podiums, comptées une fois par partie), 10 dernières parties.
+
 ## 1.13 — 10/12/2026
 - Socle 1.11 : écran de résultats comme SMOUT (barre du haut, titre « X remporte la partie », podium 1er/2ème/3ème, tableau des points, Rejouer / Retour à l'accueil) ; bouton « Lobby » de l'hôte en partie et sur l'écran de fin ; bouton « Quitter » en rouge.
 
