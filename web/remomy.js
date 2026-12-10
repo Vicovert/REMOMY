@@ -12,15 +12,11 @@
     return { n, grille: Remomy.corrigerGrille(n, g), animation: c.animation !== false };
   };
 
-  /* ---- statistiques : remomy_stats = { parties: [...] }, les 500 dernières parties, la plus récente en premier */
-  Remomy.lireStats = function () {
-    try { const v = JSON.parse(localStorage.getItem("remomy_stats")); return v && Array.isArray(v.parties) ? { parties: v.parties.filter(p => p && typeof p === "object") } : { parties: [] }; }
-    catch (e) { return { parties: [] }; }
-  };
-  Remomy.enregistrerPartie = function (resultat) {
-    const s = Remomy.lireStats(); s.parties.unshift(resultat); s.parties = s.parties.slice(0, 500);
-    try { localStorage.setItem("remomy_stats", JSON.stringify(s)); } catch (e) {}
-  };
+  /* ---- statistiques : remomy_stats = { parties: [...] } (stockage du socle : 500 dernières parties, synchronisé avec le compte).
+     Une entrée solo porte tempsMs / tentatives… ; une entrée multijoueur porte mode: "multi", rang, joueurs, points, series. */
+  const CLE_STATS = "remomy_stats";
+  Remomy.lireStats = () => Socle.Stats.lire(CLE_STATS);
+  Remomy.enregistrerPartie = (resultat, id) => Socle.Stats.enregistrer(CLE_STATS, resultat, id == null ? {} : { id });
 
   /* ---- logo : six cartes de couleur */
   function logo() {
@@ -29,7 +25,7 @@
       return h("div.logo-carte", { style: { background: col, color: Socle.couleurs.contraste(col, "#ffffff", "#14182a") } }, lettre); }));
   }
 
-  const NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatro" };
+  const NOMS_N = Remomy.NOMS_N;
   const libelle = (n, c, l) => `${NOMS_N[n] || NOMS_N[2]} · ${c}×${l}`;
   const resume = c => libelle(c.n, c.grille[0], c.grille[1]);
   const tailleTitre = () => `${Math.min(64, Math.floor((window.innerWidth - 80) / 6.4))}px`;
@@ -60,7 +56,7 @@
     const reglerGrille = txt => { const [a, b] = txt.split("×").map(Number); cfg.maj({ grille: [a, b] }); };
     ecran(entete("", menuSolo), h("div.rg.page-parametres", {}, h("div.rg-titre", {}, "Paramètres"),
       ...groupeReglages("Partie",
-        ligneReglage("regle", "Cartes identiques", segments([2, 3, 4], c.n, reglerN)),
+        ligneReglage("regle", "Cartes identiques", segments(Object.values(NOMS_N), NOMS_N[c.n], nom => reglerN(+Object.keys(NOMS_N).find(k => NOMS_N[k] === nom))), { dessous: true }),
         ligneReglage("lignes", "Grille", segments(liste, `${c.grille[0]}×${c.grille[1]}`, reglerGrille), { dessous: true })),
       ...groupeReglages("Début de partie",
         ligneReglage("rafraichir", "Animation de début", interrupteur(c.animation, v => cfg.maj({ animation: v }))))));
@@ -87,20 +83,31 @@
         bouton("Rejouer", lancerPartie, { largeur: 210, grand: true }), bouton("Retour", menuSolo, { largeur: 230, grand: true, variante: "discret" }))));
   }
 
-  /* ---- statistiques */
+  /* ---- statistiques (page commune du socle ; les chiffres sont ceux de RÉMOMY) */
   function statistiques() {
-    const { parties } = Remomy.lireStats(), groupes = new Map();
-    for (const p of parties) { const k = libelle(p.n, p.colonnes, p.lignes); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(p); }
+    const { parties } = Remomy.lireStats(), n = x => Socle.Stats.nombre(x), pl = (k, un, plus) => `${n(k)} ${k > 1 ? plus : un}`;
+    const solo = parties.filter(p => p.mode !== "multi"), multi = parties.filter(p => p.mode === "multi"), groupes = new Map();
+    for (const p of solo) { const k = libelle(p.n, p.colonnes, p.lignes); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(p); }
     const moy = (l, f) => Math.round(l.reduce((a, p) => a + (+f(p) || 0), 0) / l.length * 10) / 10;
-    const ligne = (nom, v) => ligneReglage("stats", nom, h("div.valeur-stat", {}, String(v)));
-    const blocs = [...groupes].map(([titre, l]) => groupeReglages(`${titre} (${l.length} partie${l.length > 1 ? "s" : ""})`,
-      ligne("Meilleur temps", mmss(Math.floor(Math.min(...l.map(p => p.tempsMs || 0)) / 1000))),
-      ligne("Temps moyen", mmss(Math.floor(moy(l, p => p.tempsMs) / 1000))), ligne("Tentatives en moyenne", moy(l, p => p.tentatives)))).flat();
-    const dernieres = parties.slice(0, 10).map(p => h("div.rg-l", {}, h("div.rg-t", {}, h("div.rg-n", {}, libelle(p.n, p.colonnes, p.lignes)), h("div.rg-d", {}, new Date(p.date).toLocaleDateString("fr-FR"))),
-      h("div.valeur-stat", {}, `${mmss(Math.floor((p.tempsMs || 0) / 1000))} · ${p.tentatives} tent.`)));
-    ecran(entete("", Socle.accueil), h("div.rg.page-reglages", {}, h("div.rg-titre", {}, "Statistiques"),
-      ...groupeReglages("Total", ligne("Parties jouées", parties.length)), ...blocs,
-      dernieres.length ? groupeReglages("10 dernières parties", ...dernieres) : null));
+    const ratio = l => { const t = l.reduce((a, p) => a + (+p.tentatives || 0), 0); return t ? Math.round(100 * l.reduce((a, p) => a + (+p.erreurs || 0), 0) / t) : 0; };
+    const classees = multi.filter(p => p.joueurs > 1);
+    const date = p => new Date(p.date).toLocaleDateString("fr-FR");
+    Socle.Stats.page({ retour: Socle.accueil, nomRetour: "Accueil",
+      groupes: [
+        { titre: "Total", lignes: [{ nom: "Parties jouées", valeur: n(parties.length), desc: `Solo ${n(solo.length)} · Multijoueur ${n(multi.length)}` }] },
+        ...[...groupes].map(([titre, l]) => ({ titre: `Solo · ${titre}`, lignes: [
+          { icone: "calendrier", nom: "Parties", valeur: n(l.length) },
+          { icone: "couronne", nom: "Meilleur temps", valeur: temps(Math.min(...l.map(p => p.tempsMs || 0))) },
+          { nom: "Temps moyen", valeur: temps(moy(l, p => p.tempsMs)) },
+          { nom: "Tentatives en moyenne", valeur: moy(l, p => p.tentatives) },
+          { nom: "Ratio d'erreurs", valeur: `${ratio(l)} %` }] })),
+        multi.length ? { titre: "Multijoueur", lignes: [
+          { icone: "calendrier", nom: "Parties", valeur: n(multi.length) },
+          { icone: "couronne", nom: "Victoires", valeur: n(classees.filter(p => p.rang === 1).length) },
+          { nom: "Podiums", valeur: n(classees.filter(p => p.rang <= 3).length) }] } : null].filter(Boolean),
+      historique: { titre: "10 dernières parties", vide: "Aucune partie pour le moment.", lignes: parties.slice(0, 10).map(p => p.mode === "multi"
+        ? { nom: "Multijoueur", desc: date(p), valeur: `${p.rang === 1 ? "1er" : p.rang + "ème"} · ${pl(p.points, "pt", "pts")}` }
+        : { nom: libelle(p.n, p.colonnes, p.lignes), desc: date(p), valeur: `${temps(p.tempsMs)} · ${p.tentatives} tent.` }) } });
   }
   Socle.nommerEcran(statistiques, "Statistiques");
 

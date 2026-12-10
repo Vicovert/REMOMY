@@ -58,7 +58,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   assert.ok(t0.includes("Cartes identiques") && t0.includes("Temps par joueur"), "réglages du solo + temps par joueur");
   assert.ok(!t0.includes("Animation de début"), "pas d'animation de début en multijoueur");
   // l'hôte passe en Duo 4×4 dans le salon : son solo suit
-  await cliquerTexte(A, ".reglages-salon .rg-seg button", "2");
+  await cliquerTexte(A, ".reglages-salon .rg-seg button", "Duo");
   await attendre(A, () => JSON.parse(localStorage.getItem("remomy_config")).n === 2, "solo de l'hôte mis à jour");
   await cliquerTexte(A, ".reglages-salon .rg-seg button", "3×4");
   await cliquerTexte(A, ".reglages-salon .rg-seg button", "10 s");   // temps par joueur : 10 s
@@ -71,7 +71,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
     await attendre(p, () => !!document.querySelector(".rejoindre input"), "écran Rejoindre");
     await p.type(".rejoindre input", code); await cliquerTexte(p, ".rejoindre .btn", "Rejoindre"); await attendreTexte(p, "En attente du lancement par l'hôte");
   }
-  await attendre(B, () => [...document.querySelectorAll(".reglages-salon .rg-seg button.on")].map(x => x.textContent).join() === "2,3×4,10 s", "réglages vus par B");
+  await attendre(B, () => [...document.querySelectorAll(".reglages-salon .rg-seg button.on")].map(x => x.textContent).join() === "Duo,3×4,10 s", "réglages vus par B");
   assert.ok(await B.$eval(".reglages-salon .rg-seg button", e => e.disabled), "B ne change pas les réglages");
   assert.strictEqual(JSON.parse(await B.evaluate(() => localStorage.getItem("remomy_config"))).n, 4, "le solo de B n'est pas touché");
 
@@ -128,6 +128,10 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   assert.ok((await A.$$eval(".podium .rang", l => l.map(e => e.textContent))).includes("1er"), "rang du podium : « 1er »");
   assert.ok((await texte(B)).includes("En attente de l'hôte"), "l'invité attend l'hôte");
   assert.ok(await A.$(".barre-haut .btn-salon"), "bouton Lobby de l'hôte");
+  const st = async p => JSON.parse(await p.evaluate(() => localStorage.remomy_stats)).parties;
+  const sa = await st(A), sb = await st(B);
+  assert.strictEqual(sa.length, 1, "une partie multi comptée une seule fois (hôte)"); assert.strictEqual(sb.length, 1, "une partie multi comptée (invité)");
+  assert.deepStrictEqual([sa[0].mode, sa[0].joueurs, sa[0].points], ["multi", 2, pa], "statistiques de l'hôte");
 
   // 9. « Rejouer dans ce salon » : tout le monde revient au salon, mêmes réglages
   await cliquerTexte(A, ".btn", "Rejouer dans ce salon");

@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await cliquerTexte("Solo", ".carte-menu"); await sleep(150); await cliquerTexte("Paramètres"); await sleep(150);
   await cliquerTexte("4×5"); await sleep(100);
   assert.deepStrictEqual(await p.evaluate(() => Remomy.config()), { n: 2, grille: [4, 5], animation: true });
-  await cliquerTexte("3", ".rg-seg button"); await sleep(200);
+  await cliquerTexte("Trio", ".rg-seg button"); await sleep(200);
   assert.deepStrictEqual(await p.evaluate(() => Remomy.config()), { n: 3, grille: [3, 4], animation: true }, "grille_corrigee");
   assert.ok((await p.$$eval(".rg-seg button.on", bs => bs.map(x => x.textContent))).includes("3×4"), "3×4 sélectionné à l'écran");
   await ouvrirAccueil();

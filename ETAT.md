@@ -5,8 +5,8 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 09/12/2026**
 
 ## En ligne
-- **RÉMOMY 1.13** (socle 1.7 : inviter des amis dans un salon comme SMOUT, puce pseudo, phrase d'accueil, aperçu des thèmes ; solo, multijoueur chacun son tour, sans animation de début, temps par joueur réglable dans les salons du socle, appli installable, compte, pseudo et amis
-  communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.13 »). Socle 1.11 : commit `d8c60a2` de `SOCLE_JEUX`.
+- **RÉMOMY 1.14** (socle 1.7 : inviter des amis dans un salon comme SMOUT, puce pseudo, phrase d'accueil, aperçu des thèmes ; solo, multijoueur chacun son tour, sans animation de début, temps par joueur réglable dans les salons du socle, appli installable, compte, pseudo et amis
+  communs aux jeux) : https://vicovert.github.io/REMOMY/ (release GitHub « 1.14 »). Socle 1.12 : commit `4792dca` de `SOCLE_JEUX`.
 - Règles Firebase `/remomy` publiées en fusion par REMOMY (workflow « Règles Firebase »).
 - Règles Firebase `/socle` publiées en fusion par SOCLE_JEUX (workflow « Règles Firebase »), dossiers de SMOUT vérifiés intacts.
 - Sauvegardes : `sauvegarde/20261208-2207` (avant la 1.8), `sauvegarde/20261208-2051` (avant la 1.7), `sauvegarde/20261208-1428` (avant la 1.0), `sauvegarde/20261208-1526` (avant la 1.1), puis une avant chaque version.

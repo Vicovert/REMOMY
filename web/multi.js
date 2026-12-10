@@ -24,7 +24,7 @@
       const liste = Remomy.GRILLES[v.n].map(([a, b]) => `${a}×${b}`);
       e.replaceChildren(
         ...groupeReglages("Cartes",
-          ligneReglage("regle", "Cartes identiques", segments([2, 3, 4], v.n, n => regler({ n }))),
+          ligneReglage("regle", "Cartes identiques", segments(Object.values(Remomy.NOMS_N), Remomy.NOMS_N[v.n], nom => regler({ n: +Object.keys(Remomy.NOMS_N).find(k => Remomy.NOMS_N[k] === nom) })), { dessous: true }),
           ligneReglage("lignes", "Grille", segments(liste, `${v.colonnes}×${v.lignes}`, t => { const [a, b] = t.split("×").map(Number); regler({ colonnes: a, lignes: b }); }), { dessous: true })),
         ...groupeReglages("Tour", ligneReglage("horloge", "Temps par joueur", segments(Remomy.TEMPS_TOUR.map(t => `${t} s`), `${v.temps} s`, t => regler({ temps: parseInt(t, 10) })), { dessous: true })));
       e.querySelectorAll("button").forEach(b => { b.disabled = !hote; });
@@ -107,7 +107,8 @@
 
   /* ---- résultats : classement (égalité possible), rejouer dans le même salon ou quitter */
   function resultats(pm, noms, ordre) {
-    const M = S(), cl = pm.classement();
+    const M = S(), cl = pm.classement(), moi = cl.find(x => x.uid === FB.uid);
+    if (moi && !M.spectateur) Remomy.enregistrerPartie({ mode: "multi", date: Date.now(), rang: moi.rang, joueurs: cl.length, points: moi.points, series: pm.p.s.seriesTotal }, `${M.lobby}:${(M.reglages || {}).graine || 0}`);  // une fois par partie
     M.resultats({ classement: cl.map(x => ({ uid: x.uid, nom: noms[x.uid] || "?", points: x.points })), unite: "pt",
       entete: h("div.t2", { style: { fontSize: "17px", marginBottom: "6px" } }, `${pm.p.s.seriesTotal} séries trouvées`) });
   }

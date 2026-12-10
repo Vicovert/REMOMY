@@ -117,6 +117,7 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   const COULEURS_CARTES = ["#CC79A7","#AAFF66","#117733","#6600CC","#882255","#999933","#33BBEE","#EE3377","#BBBBBB","#0077BB","#332288","#AA4499"];
 
   Remomy.COULEURS_CARTES = COULEURS_CARTES;
+  Remomy.NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatro" };  // noms des réglages « cartes identiques »
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
   Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];
