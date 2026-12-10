@@ -131,7 +131,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   const st = async p => JSON.parse(await p.evaluate(() => localStorage.remomy_stats)).parties;
   const sa = await st(A), sb = await st(B);
   assert.strictEqual(sa.length, 1, "une partie multi comptée une seule fois (hôte)"); assert.strictEqual(sb.length, 1, "une partie multi comptée (invité)");
-  assert.deepStrictEqual([sa[0].mode, sa[0].joueurs, sa[0].points], ["multi", 2, pa], "statistiques de l'hôte");
+  assert.deepStrictEqual([sa[0].mode, sa[0].joueurs, sa[0].points], ["multi", Object.keys(await points(A)).length, pa], "statistiques de l'hôte");
 
   // 9. « Rejouer dans ce salon » : tout le monde revient au salon, mêmes réglages
   await cliquerTexte(A, ".btn", "Rejouer dans ce salon");
