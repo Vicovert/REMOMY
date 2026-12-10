@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.13 — 10/12/2026
+- Socle 1.11 : écran de résultats comme SMOUT (barre du haut, titre « X remporte la partie », podium 1er/2ème/3ème, tableau des points, Rejouer / Retour à l'accueil) ; bouton « Lobby » de l'hôte en partie et sur l'écran de fin ; bouton « Quitter » en rouge.
+
 ## 1.12 — 10/12/2026
 - Socle 1.10 : options de salon pour les jeux (règles joueur/réglages, titre des réglages, texte du bouton de lancement, demandes pour regarder) ; réglages d'une partie précédente limités aux clés du jeu. Pas de changement visible.
 
