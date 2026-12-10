@@ -47,8 +47,10 @@
     const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
     const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
     const demanderQuitter = multi ? multi.quitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
+    const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : "Solo");
+    if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
     const page = ecran(
-      entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : "Solo"),
+      haut,
       multi ? multi.barre : h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
       zone);
     page.classList.add("page-jeu");

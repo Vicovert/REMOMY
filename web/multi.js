@@ -59,8 +59,8 @@
       barre.classList.toggle("mon-tour", pm.actif === moi && pret && !finie);
     }
     const ecrire = e => M.ecrire("PUT", `partie/log/${cle(applique)}`, Object.assign(e, { t: SV }));
-    const multi = {
-      barre,
+    const lobby = M.boutonLobby("Ramener tous les joueurs au salon ?"), multi = {
+      barre, lobby,
       clic: async i => {
         if (M.spectateur || finie || !pret || envoi || pm.actif !== moi || pm.p.bloquee || pm.p.etat(i) !== "cachee") return;
         envoi = true; try { await ecrire({ y: "c", j: moi, i }); } finally { envoi = false; } M.reveiller();
@@ -90,7 +90,7 @@
         const d = await M.lireSalon(); if (gen !== M.gen) return;
         if (d) {
           if (d.status !== "playing") { M.salon(); return; }
-          serveur = M.verifierHote(d).serveur; joueurs = d.players || {};
+          serveur = M.verifierHote(d).serveur; lobby.maj(); joueurs = d.players || {};
           for (const u of Object.keys(joueurs)) noms[u] = joueurs[u].name;
           const log = (d.partie && d.partie.log) || {};
           let change = false;
@@ -107,30 +107,9 @@
 
   /* ---- résultats : classement (égalité possible), rejouer dans le même salon ou quitter */
   function resultats(pm, noms, ordre) {
-    const M = S(), gen = ++M.gen, moi = FB.uid, cl = pm.classement(), gagnants = cl.filter(x => x.rang === 1);
-    const titre = gagnants.length > 1 ? "Égalité !" : gagnants[0] && gagnants[0].uid === moi ? "Tu as gagné !" : `Victoire de ${cap(noms[gagnants[0] && gagnants[0].uid])} !`;
-    const lignes = cl.map(x => h("div.mj-ligne" + (x.uid === moi ? ".moi" : ""), {}, h("span.rang", {}, String(x.rang)), Socle.avatar(noms[x.uid] || "?", 36, ordre.indexOf(x.uid)),
-      h("span.n", {}, cap(noms[x.uid]) + (x.uid === moi ? " (toi)" : "")), h("span.p", {}, `${x.points} pt${x.points > 1 ? "s" : ""}`)));
-    const zoneBoutons = h("div.ligne", { style: { gap: "16px", flexWrap: "wrap", justifyContent: "center", marginTop: "26px" } });
-    const note = h("div.t2", { style: { fontSize: "14px", marginTop: "14px" } });
-    const majBoutons = () => {
-      zoneBoutons.replaceChildren(...[M.estHote ? bouton("Rejouer dans ce salon", () => M.ramenerAuSalon(), { largeur: 260, grand: true }) : null,
-        bouton("Quitter", async () => { await M.quitter(); M.accueil(); }, { largeur: 180, grand: true, variante: "discret" })].filter(Boolean));
-      note.textContent = M.estHote ? "" : "L'hôte peut relancer une partie dans ce salon.";
-    };
-    ecran(h("div.entete", {}, h("div"), h("div.milieu"), h("div")), h("div.centre", { style: { flex: 1, justifyContent: "safe center", padding: "0 16px 40px", textAlign: "center" } },
-      h("div.t2", { style: { fontSize: "17px" } }, `${pm.p.s.seriesTotal} séries trouvées`),
-      h("div.titre.mj-titre", { style: { fontSize: "min(52px, 10vw)", margin: "6px 0 22px" } }, titre),
-      h("div.mj-classement", {}, lignes), zoneBoutons, note));
-    majBoutons();
-    (async () => {
-      let hote = M.estHote;
-      while (gen === M.gen && M.lobby) {
-        const d = await M.lireSalon(); if (gen !== M.gen) return;
-        if (d) { M.verifierHote(d); if (d.status !== "playing") { M.salon(); return; } if (hote !== M.estHote) { hote = M.estHote; majBoutons(); } }
-        await M.attendre(800);
-      }
-    })();
+    const M = S(), cl = pm.classement();
+    M.resultats({ classement: cl.map(x => ({ uid: x.uid, nom: noms[x.uid] || "?", points: x.points })), unite: "pt",
+      entete: h("div.t2", { style: { fontSize: "17px", marginBottom: "6px" } }, `${pm.p.s.seriesTotal} séries trouvées`) });
   }
 
   Remomy.multi = {

@@ -122,9 +122,12 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   for (const p of [A, B]) await attendreTexte(p, "séries trouvées");
   const pa = (await points(A))[ua], pb = (await points(A))[ub];
   assert.strictEqual(pa + pb, 6, "6 séries (Duo 3×4)");
-  const titre = await A.$eval(".mj-titre", e => e.textContent);
-  assert.strictEqual(titre, pa > pb ? "Tu as gagné !" : pa === pb ? "Égalité !" : "Victoire de Bob !");
-  assert.ok((await texte(B)).includes("L'hôte peut relancer une partie"));
+  const titre = await A.$eval(".centre .titre", e => e.textContent);
+  assert.ok(pa === pb ? titre.startsWith("Égalité") : titre.includes("remporte la partie"), "titre de fin : " + titre);
+  assert.ok(await A.$(".podium .marche") && await A.$(".tableau .r.moi"), "podium et tableau des points");
+  assert.ok((await A.$$eval(".podium .rang", l => l.map(e => e.textContent))).includes("1er"), "rang du podium : « 1er »");
+  assert.ok((await texte(B)).includes("En attente de l'hôte"), "l'invité attend l'hôte");
+  assert.ok(await A.$(".barre-haut .btn-salon"), "bouton Lobby de l'hôte");
 
   // 9. « Rejouer dans ce salon » : tout le monde revient au salon, mêmes réglages
   await cliquerTexte(A, ".btn", "Rejouer dans ce salon");
