@@ -55,7 +55,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   let d = await etat(); let s = d.remomy.lobbies[code].settings;
   assert.deepStrictEqual([s.n, s.colonnes, s.lignes, s.temps], [3, 3, 4, 15], "réglages du salon = solo de l'hôte, 15 s par joueur");
   const t0 = await texte(A);
-  assert.ok(t0.includes("Cartes identiques") && t0.includes("Temps par joueur"), "réglages du solo + temps par joueur");
+  assert.ok(t0.includes("Mode") && t0.includes("Temps par joueur"), "réglages du solo + temps par joueur");
   assert.ok(!t0.includes("Animation de début"), "pas d'animation de début en multijoueur");
   // l'hôte passe en Duo 4×4 dans le salon : son solo suit
   await cliquerTexte(A, ".reglages-salon .rg-seg button", "Duo");

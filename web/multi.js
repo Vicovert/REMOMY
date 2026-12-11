@@ -19,12 +19,14 @@
   function panneau({ valeurs, changer }) {
     let v = corriger(valeurs), hote = true;
     const e = h("div.reglages-salon");
-    const regler = x => { v = corriger(Object.assign({}, v, x)); cfg.maj({ n: v.n, grille: [v.colonnes, v.lignes], temps_multi: v.temps }); changer(v); dessiner(); };
+    const regler = x => {
+      if (x.n && x.n !== v.n && x.colonnes == null) { const g = Remomy.grilleMemorisee(x.n); x = Object.assign({}, x, { colonnes: g[0], lignes: g[1] }); }  // on retrouve la dernière grille de ce mode
+      v = corriger(Object.assign({}, v, x)); cfg.maj({ n: v.n, temps_multi: v.temps }); Remomy.retenirGrille(v.n, [v.colonnes, v.lignes]); changer(v); dessiner(); };
     function dessiner() {
       const liste = Remomy.GRILLES[v.n].map(([a, b]) => `${a}×${b}`);
       e.replaceChildren(
         ...groupeReglages("Cartes",
-          ligneReglage("regle", "Cartes identiques", segments(Object.values(Remomy.NOMS_N), Remomy.NOMS_N[v.n], nom => regler({ n: +Object.keys(Remomy.NOMS_N).find(k => Remomy.NOMS_N[k] === nom) })), { dessous: true }),
+          ligneReglage("regle", "Mode", segments(Object.values(Remomy.NOMS_N), Remomy.NOMS_N[v.n], nom => regler({ n: +Object.keys(Remomy.NOMS_N).find(k => Remomy.NOMS_N[k] === nom) })), { dessous: true }),
           ligneReglage("lignes", "Grille", segments(liste, `${v.colonnes}×${v.lignes}`, t => { const [a, b] = t.split("×").map(Number); regler({ colonnes: a, lignes: b }); }), { dessous: true })),
         ...groupeReglages("Tour", ligneReglage("horloge", "Temps par joueur", segments(Remomy.TEMPS_TOUR.map(t => `${t} s`), `${v.temps} s`, t => regler({ temps: parseInt(t, 10) })), { dessous: true })));
       e.querySelectorAll("button").forEach(b => { b.disabled = !hote; });

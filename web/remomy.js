@@ -1,16 +1,22 @@
 /* REMOMY — accueil, menu solo, paramètres, résultats, statistiques (le jeu lui-même est dans grille.js). */
 "use strict";
 (function () {
-  const { h, ecran, entete, bouton, segments, interrupteur, ligneReglage, groupeReglages, mmss, svg, dialogue } = Socle.dom;
+  const { h, ecran, entete, bouton, segments, interrupteur, ligneReglage, groupeReglages, mmss, svg, dialogue, superposition } = Socle.dom;
   const cfg = Socle.configJeu("remomy");
   const VERSION = window.VERSION_APP || "0";   // numéro de la version chargée (écrit dans index.html à la construction du site)
 
   /* ---- réglages (toujours corrigés : jamais de partie impossible) */
   Remomy.config = function () {
     const c = cfg.lire(), n = [2, 3, 4].includes(c.n) ? c.n : 2;
-    const g = Array.isArray(c.grille) && c.grille.length === 2 ? c.grille : [4, 4];
-    return { n, grille: Remomy.corrigerGrille(n, g), animation: c.animation !== false };
+    return { n, grille: Remomy.grilleMemorisee(n), animation: c.animation !== false };
   };
+  // dernière taille de grille choisie pour chaque mode (Duo / Trio / Quatro), sinon la grille générale, sinon 4×4
+  Remomy.grilleMemorisee = function (n) {
+    const c = cfg.lire(), m = c.grilles && c.grilles[n];
+    const g = Array.isArray(m) && m.length === 2 ? m : Array.isArray(c.grille) && c.grille.length === 2 ? c.grille : [4, 4];
+    return Remomy.corrigerGrille(n, g);
+  };
+  Remomy.retenirGrille = function (n, g) { const c = cfg.lire(); cfg.maj({ grille: g, grilles: Object.assign({}, c.grilles, { [n]: g }) }); };
 
   /* ---- statistiques : remomy_stats = { parties: [...] } (stockage du socle : 500 dernières parties, synchronisé avec le compte).
      Une entrée solo porte tempsMs / tentatives… ; une entrée multijoueur porte mode: "multi", rang, joueurs, points, series. */
@@ -44,19 +50,19 @@
       h("div.centre", { style: { flex: 1, justifyContent: "safe center", gap: "12px", padding: "0 0 40px" } },
         titre,
         h("div.t2", { style: { fontSize: "18px", margin: "6px 0 14px", textAlign: "center" } }, "À votre rythme"),
-        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "Toutes les paires, le plus vite possible", lancerPartie)),
+        h("div.menu-ligne", {}, carte(".hero", "jouer", "Jouer", "Toutes les paires, sans une erreur", lancerPartie)),
         h("div.menu-ligne.petites.seule", {}, carte(".params", "engrenage", "Paramètres", resume(c), parametres))));
   }
   Socle.nommerEcran(menuSolo, "Solo");
 
-  /* ---- paramètres : cartes identiques, grille, animation de début */
+  /* ---- paramètres : mode (Duo / Trio / Quatro), grille, animation de début */
   function parametres() {
     const c = Remomy.config(), liste = Remomy.GRILLES[c.n].map(([a, b]) => `${a}×${b}`);
-    const reglerN = v => { cfg.maj({ n: v, grille: Remomy.corrigerGrille(v, c.grille) }); parametres(); };
-    const reglerGrille = txt => { const [a, b] = txt.split("×").map(Number); cfg.maj({ grille: [a, b] }); };
+    const reglerN = v => { cfg.maj({ n: v }); parametres(); };
+    const reglerGrille = txt => { const [a, b] = txt.split("×").map(Number); Remomy.retenirGrille(c.n, [a, b]); };
     ecran(entete("", menuSolo), h("div.rg.page-parametres", {}, h("div.rg-titre", {}, "Paramètres"),
       ...groupeReglages("Partie",
-        ligneReglage("regle", "Cartes identiques", segments(Object.values(NOMS_N), NOMS_N[c.n], nom => reglerN(+Object.keys(NOMS_N).find(k => NOMS_N[k] === nom))), { dessous: true }),
+        ligneReglage("regle", "Mode", segments(Object.values(NOMS_N), NOMS_N[c.n], nom => reglerN(+Object.keys(NOMS_N).find(k => NOMS_N[k] === nom))), { dessous: true }),
         ligneReglage("lignes", "Grille", segments(liste, `${c.grille[0]}×${c.grille[1]}`, reglerGrille), { dessous: true })),
       ...groupeReglages("Début de partie",
         ligneReglage("rafraichir", "Animation de début", interrupteur(c.animation, v => cfg.maj({ animation: v }))))));
@@ -78,12 +84,29 @@
       h("div.t2", { style: { fontSize: "17px" } }, libelle(r.n, r.colonnes, r.lignes)),
       h("div.titre", { style: { fontSize: "min(52px, 10vw)", margin: "6px 0" } }, "Bravo !"),
       h("div.stats", { style: { margin: "22px 0 10px", gap: "min(68px, 7.5vw)" } }, stat("Temps", temps(r.tempsMs)), stat("Tentatives", r.tentatives), stat("Erreurs", r.erreurs)),
-      h("div.stats", { style: { margin: "0 0 26px", gap: "min(68px, 7.5vw)" } }, stat("Erreurs de mémoire", r.erreursMemoire, 22), stat("Meilleure série", r.meilleureSerie, 22)),
+      h("div.stats", { style: { margin: "0 0 26px", gap: "min(68px, 7.5vw)" } }, stat("Mauvaise mémoire", r.erreursMemoire, 22), stat("Coups de chance", r.chance || 0, 22), stat("Meilleure série", r.meilleureSerie, 22)),
       h("div.ligne", { style: { gap: "16px", flexWrap: "wrap", justifyContent: "center" } },
         bouton("Rejouer", lancerPartie, { largeur: 210, grand: true }), bouton("Retour", menuSolo, { largeur: 230, grand: true, variante: "discret" }))));
   }
 
+  /* ---- résumé d'une partie de l'historique (même présentation que resumePartie de SMOUT : titre, chiffres, Fermer) */
+  function resumePartie(p) {
+    const largeur = Math.min(460, window.innerWidth - 24), d = new Date(p.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const ligneStats = (...l) => h("div.stats", { style: { gap: "18px", flexWrap: "nowrap", justifyContent: "center" } }, ...l);
+    const corps = [h("div.caps", {}, `${p.mode === "multi" ? "Multijoueur" : libelle(p.n, p.colonnes, p.lignes)} · ${d}`)];
+    if (p.mode === "multi") corps.push(h("div.titre", { style: { fontSize: "26px" } }, p.joueurs > 1 ? `${p.rang === 1 ? "1er" : p.rang + "ème"} sur ${p.joueurs}` : "Partie seul"),
+      ligneStats(stat("Points", p.points, 22), stat("Séries de la partie", p.series, 22)));
+    else corps.push(h("div.titre", { style: { fontSize: "26px" } }, `${p.seriesTrouvees || ""} séries trouvées`.trim()),
+      ligneStats(stat("Temps", temps(p.tempsMs), 22), stat("Tentatives", p.tentatives, 22)),
+      ligneStats(stat("Erreurs", p.erreurs, 22), p.v >= 2 ? stat("Mauvaise mémoire", p.erreursMemoire, 22) : null),
+      p.v >= 2 ? ligneStats(stat("Coups de chance", p.chance, 22), stat("Meilleure série", p.meilleureSerie, 22)) : h("div.t2", {}, "Détail de mémoire non enregistré (partie jouée avant la 1.15)"),);
+    let o; corps.push(bouton("Fermer", () => o.remove(), { variante: "discret", largeur: 140 }));
+    o = superposition(h("div.resume-partie", {}, ...corps.filter(Boolean)), largeur); o.classList.add("voile-resume"); o.onclick = e => { if (e.target === o) o.remove(); }; o.montrer();
+  }
+
   /* ---- statistiques (page commune du socle ; les chiffres sont ceux de RÉMOMY) */
+  // trous de mémoire pour 100 tentatives, une valeur par partie solo (règle v2 uniquement, toutes tailles confondues)
+  const evolution = solo => solo.filter(p => p.v >= 2 && p.tentatives > 0).map(p => ({ t: new Date(p.date).getTime(), v: 100 * p.erreursMemoire / p.tentatives }));
   function statistiques() {
     const { parties } = Remomy.lireStats(), n = x => Socle.Stats.nombre(x), pl = (k, un, plus) => `${n(k)} ${k > 1 ? plus : un}`;
     const solo = parties.filter(p => p.mode !== "multi"), multi = parties.filter(p => p.mode === "multi"), groupes = new Map();
@@ -100,14 +123,20 @@
           { icone: "couronne", nom: "Meilleur temps", valeur: temps(Math.min(...l.map(p => p.tempsMs || 0))) },
           { nom: "Temps moyen", valeur: temps(moy(l, p => p.tempsMs)) },
           { nom: "Tentatives en moyenne", valeur: moy(l, p => p.tentatives) },
-          { nom: "Ratio d'erreurs", valeur: `${ratio(l)} %` }] })),
+          { nom: "Ratio d'erreurs", valeur: `${ratio(l)} %` },
+          ...(l.some(p => p.v >= 2) ? (() => { const m = l.filter(p => p.v >= 2); return [
+            { nom: "Mauvaise mémoire par partie", valeur: moy(m, p => p.erreursMemoire) },
+            { nom: "Coups de chance par partie", valeur: moy(m, p => p.chance) },
+            { icone: "couronne", nom: "Meilleure série", valeur: Math.max(...l.map(p => +p.meilleureSerie || 0)) }]; })() : [])] })),
         multi.length ? { titre: "Multijoueur", lignes: [
           { icone: "calendrier", nom: "Parties", valeur: n(multi.length) },
           { icone: "couronne", nom: "Victoires", valeur: n(classees.filter(p => p.rang === 1).length) },
           { nom: "Podiums", valeur: n(classees.filter(p => p.rang <= 3).length) }] } : null].filter(Boolean),
+      graphique: { titre: "Évolution de la mémoire", points: evolution(solo), plage: "30 j", unite: "mauvaise mémoire pour 100 tentatives (plus c'est bas, mieux c'est)", format: v => `${Math.round(v)} %`,
+        vide: "Joue au moins deux parties solo pour voir ton évolution." },
       historique: { titre: "10 dernières parties", vide: "Aucune partie pour le moment.", lignes: parties.slice(0, 10).map(p => p.mode === "multi"
-        ? { nom: "Multijoueur", desc: date(p), valeur: `${p.rang === 1 ? "1er" : p.rang + "ème"} · ${pl(p.points, "pt", "pts")}` }
-        : { nom: libelle(p.n, p.colonnes, p.lignes), desc: date(p), valeur: `${temps(p.tempsMs)} · ${p.tentatives} tent.` }) } });
+        ? { nom: "Multijoueur", desc: date(p), valeur: `${p.rang === 1 ? "1er" : p.rang + "ème"} · ${pl(p.points, "pt", "pts")}`, onclick: () => resumePartie(p) }
+        : { nom: libelle(p.n, p.colonnes, p.lignes), desc: date(p), valeur: `${temps(p.tempsMs)} · ${p.tentatives} tent.`, onclick: () => resumePartie(p) }) } });
   }
   Socle.nommerEcran(statistiques, "Statistiques");
 
@@ -143,7 +172,7 @@
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
     Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, slogan: "Retrouvez les paires.", lettresTheme: ["R", "É", "M", "O", "Y"], apercuTheme, synchro: ["remomy_stats"],
-      entrees: [{ titre: "Solo", sousTitre: "Seul contre le chrono", action: menuSolo, classe: ".solo" },
+      entrees: [{ titre: "Solo", sousTitre: "Seul face à ta mémoire", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" }],
       statistiques, multi: Remomy.multi });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
