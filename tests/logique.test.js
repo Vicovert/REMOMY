@@ -63,6 +63,31 @@ test("erreur_memoire : raté alors que la couleur de la 1re carte avait déjà �
   const s = p.stats();
   assert.strictEqual(s.erreurs, 2); assert.strictEqual(s.erreursMemoire, 1); assert.strictEqual(s.tentatives, 2);
 });
+test("erreur_memoire_trio : les cartes du tour en cours ne comptent pas comme « déjà vues »", () => {
+  // couleur 0 en cases 0, 1, 2 ; la case 1 a été vue à un tour précédent, la case 2 jamais
+  const p = new R.Partie({ n: 3, colonnes: 3, lignes: 2, cases: [0, 0, 0, 1, 1, 1] });
+  joue(p, 1, 3); p.recacher();            // tour 1 : rien de connu avant, pas d'erreur de mémoire
+  joue(p, 0, 1, 4); p.recacher();         // tour 2 : 0 puis 1 (connue : bon réflexe) puis une autre couleur ; la case 2 est inconnue → pas d'erreur de mémoire
+  assert.strictEqual(p.stats().erreursMemoire, 0);
+});
+test("erreur_memoire_trio : deux positions connues sur trois, la 1re carte est de cette couleur mais le joueur ne continue pas avec elles", () => {
+  const p = new R.Partie({ n: 3, colonnes: 3, lignes: 2, cases: [0, 0, 0, 1, 1, 1] });
+  joue(p, 0, 3); p.recacher();            // on voit 0 (couleur 0) et 3 : rien de connu avant, pas d'erreur
+  joue(p, 1, 0, 3); p.recacher();         // 1 puis 0 (bon réflexe) puis 3 (autre couleur) : la 3e carte de la couleur 0 est inconnue, pas d'erreur
+  assert.strictEqual(p.stats().erreursMemoire, 0);
+  joue(p, 2, 4); p.recacher();            // 1re carte = couleur 0, dont les cases 0 et 1 sont connues, puis une autre couleur : erreur de mémoire
+  assert.strictEqual(p.stats().erreursMemoire, 1);
+});
+test("coups_de_chance : série trouvée alors que toutes ses cartes n'avaient pas été vues avant le tour", () => {
+  const p = new R.Partie({ n: 2, colonnes: 4, lignes: 2, cases: [0, 1, 0, 1, 2, 3, 2, 3] });
+  joue(p, 0, 2);                          // deux cartes jamais vues : coup de chance
+  joue(p, 1, 4); p.recacher();            // raté : on voit 1 (couleur 1) et 4 (couleur 2)
+  joue(p, 3, 1);                          // 3 jamais vue, 1 connue : pas toutes vues avant le tour → chance
+  joue(p, 5, 6); p.recacher();            // raté : on voit 5 (couleur 3) et 6 (couleur 2)
+  joue(p, 4, 6);                          // 4 et 6 avaient été vues toutes les deux : mémoire, pas de chance
+  assert.strictEqual(p.stats().chance, 2);
+});
+
 test("meilleure_serie : trouvé, trouvé, raté, trouvé vaut 2", () => {
   const p = new R.Partie({ n: 2, colonnes: 4, lignes: 2, cases: [0, 0, 1, 1, 2, 2, 3, 3] });
   joue(p, 0, 1); joue(p, 2, 3); joue(p, 4, 6); p.recacher(); joue(p, 4, 5);

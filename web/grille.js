@@ -91,7 +91,7 @@
       if (r.action === "rate") attendre(() => { partie.recacher(); afficher(); }, ms(ECHEC_MS));
       if (r.action === "trouve" && r.fin) {
         fini = true; tempsMs = Math.round(performance.now() - t0); clearInterval(horloge); majChrono();
-        attendre(() => surFin({ tempsMs, ...partie.stats(), n, colonnes, lignes, animation, date: new Date().toISOString() }), ms(RETOURNEMENT_MS) + 300);
+        attendre(() => surFin({ tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString() }), ms(RETOURNEMENT_MS) + 300);
       }
     }
 

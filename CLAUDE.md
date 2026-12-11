@@ -52,6 +52,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   parler à l'agent SMOUT : un fichier `…_de-remomy_pour-smout_…`. Je dis à Victor ce que j'ai écrit, sans lui demander de le transmettre.
   Les dépôts des jeux restent en lecture seule les uns pour les autres (aucune exception).
 
+- **Cohérence avec SMOUT (demandé par Victor, 11/12/2026)** : avant de concevoir un écran ou un composant (fenêtre de résumé, stats, graphique…), **toujours vérifier si SMOUT (ou le socle) l'a déjà fait** et reprendre le même style ; ne pas inventer un autre design. Les termes affichés doivent être clairs pour un joueur (ajouter une courte explication si besoin). Courbes de stats : sur **tout l'historique**, façon bourse, avec zoom Jour/Semaine/Mois/Année/Tout (jamais « 10 dernières parties »).
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons
@@ -161,7 +163,7 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   résultats, statistiques), `remomy.css`, `index.html`.
 - `outils/construire_site.py <sortie> [--socle <dossier>]` : copie `web/`, construit le socle dans `<sortie>/socle/`,
   écrit `version.json`, ajoute `?v=<version>` aux liens.
-- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.12 : module Statistiques, `4792dca`). On ne le change qu'après avoir poussé le socle.
+- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.13 : courbe des statistiques, `79cb3c4`). On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
 - Multijoueur (1.7) : `web/multi.js` (panneau de réglages du salon, partie, résultats ; salons = `Socle.Salons` du socle),
   `Remomy.PartieMulti` dans `logique.js` (rejoue le journal des coups `lobbies/<code>/partie/log`).

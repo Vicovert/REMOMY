@@ -2,6 +2,12 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.15 — 11/12/2026
+- « Cartes identiques » devient « Mode » ; la dernière grille choisie est retenue pour chaque mode (Duo/Trio/Quatro), en solo et en multi.
+- Sous-titres du menu : Solo « Seul face à ta mémoire », Jouer « Toutes les paires, sans une erreur ».
+- Nouveaux compteurs : « Erreurs » (tours ratés), « Mauvaise mémoire » (raté alors que la bonne carte avait déjà été vue) et « Coups de chance » (série trouvée sans avoir vu toutes ses cartes). Parties marquées `v:2`.
+- Statistiques complètes (par format : mauvaise mémoire et coups de chance par partie, meilleure série), courbe d'évolution sur tout l'historique (socle 1.13 : jours glissants 1 j / 7 j / 30 j / 90 j / 1 an / Tout), résumé d'une partie au clic (comme SMOUT) avec flèche.
+
 ## 1.14 — 10/12/2026
 - Réglages « cartes identiques » renommés Duo / Trio / Quatro (solo et salon).
 - Statistiques sur le module du socle (1.12) : total, solo par format (parties, meilleur temps, temps moyen, tentatives, ratio d'erreurs), multijoueur (parties, victoires, podiums, comptées une fois par partie), 10 dernières parties.

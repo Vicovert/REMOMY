@@ -34,7 +34,7 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
       this.tour = [];            // cases retournées pendant le tour en cours
       this.bloquee = false;      // vrai entre un tour raté et recacher()
       this.vues = new Set();     // cases vues face visible lors d'un tour précédent
-      this.s = { tentatives: 0, erreurs: 0, erreursMemoire: 0, meilleureSerie: 0, seriesTrouvees: 0, seriesTotal: this.cases.length / n };
+      this.s = { tentatives: 0, erreurs: 0, erreursMemoire: 0, chance: 0, meilleureSerie: 0, seriesTrouvees: 0, seriesTotal: this.cases.length / n };
       this.serie = 0;
     }
     etat(i) { return this._etat[i]; }
@@ -45,14 +45,18 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
       const couleur = this.cases[this.tour[0]];
       if (this.cases[i] !== couleur) {
         this.s.tentatives++; this.s.erreurs++; this.serie = 0;
-        const autre = this.cases.findIndex((c, j) => c === couleur && j !== this.tour[0] && this.vues.has(j) && this._etat[j] !== "trouvee");
-        if (autre >= 0) this.s.erreursMemoire++;
+        // erreur de mémoire : une carte de la même couleur, déjà vue à un tour précédent et toujours cachée, aurait dû être retournée
+        // (les cartes du tour en cours ne comptent pas : elles viennent d'être retournées)
+        const connue = this.cases.findIndex((c, j) => c === couleur && !this.tour.includes(j) && this.vues.has(j) && this._etat[j] !== "trouvee");
+        if (connue >= 0) this.s.erreursMemoire++;
         this.tour.forEach(j => this.vues.add(j));
         this.bloquee = true;
         return { action: "rate", cartes: [...this.tour], fin: false };
       }
       if (this.tour.length < this.n) return { action: "attente", cartes: [...this.tour], fin: false };
-      const cartes = [...this.tour]; cartes.forEach(j => { this._etat[j] = "trouvee"; }); this.tour = [];
+      const cartes = [...this.tour];
+      if (!cartes.every(j => this.vues.has(j))) this.s.chance++;  // coup de chance : toutes les cartes de la série n'avaient pas été vues avant ce tour
+      cartes.forEach(j => { this._etat[j] = "trouvee"; }); this.tour = [];
       this.s.tentatives++; this.s.seriesTrouvees++; this.serie++; this.s.meilleureSerie = Math.max(this.s.meilleureSerie, this.serie);
       return { action: "trouve", cartes, fin: this.s.seriesTrouvees === this.s.seriesTotal };
     }
