@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.18 — 15/12/2026
+- Socle 1.16 : la courbe « Évolution de la mémoire » montre une partie par point, à tous les zooms (plus de moyenne par jour ni par semaine).
+
 ## 1.17 — 15/12/2026
 - Socle 1.15 : un seul appareil (ou onglet) par compte dans un salon ; le premier sort avec un message quand le même compte reprend sa place ailleurs.
 
