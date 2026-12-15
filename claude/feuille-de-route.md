@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.17 — 15/12/2026
+- Socle 1.15 : un seul appareil (ou onglet) par compte dans un salon ; le premier sort avec un message quand le même compte reprend sa place ailleurs.
+
 ## 1.16 — 15/12/2026
 - Socle 1.14 : vraies notifications (demande d'ami, ami accepté, invitation dans un salon), même appli fermée ; page Réglages (roue de l'accueil) avec la section Notifications comme SMOUT ; serveur commun « socle-notifs ».
 - Icône de notification Android (`web/icones/badge-96.png`), service worker qui charge `socle/sw_notifs.js`.
