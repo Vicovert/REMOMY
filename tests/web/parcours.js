@@ -74,6 +74,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.strictEqual(await nbParties(), 0, "0 partie avec un stockage corrompu");
   await p.evaluate(() => { localStorage.remomy_stats = '{"parties":5}'; });
   await ouvrirAccueil(); assert.strictEqual(await nbParties(), 0, "0 partie si « parties » n'est pas une liste");
+  // réglages (roue de l'accueil) : section Notifications du socle ; sans compte, on propose d'en créer un ; retour à l'accueil
+  await ouvrirAccueil(); await aria("Réglages"); await sleep(200);
+  assert.ok((await texte()).includes("Avec un compte seulement"), "section Notifications (sans compte)");
+  await aria("Retour"); await sleep(150); assert.ok((await texte()).includes("Solo"), "retour à l'accueil depuis les Réglages");
   assert.deepStrictEqual(erreurs, [], "erreurs console : " + erreurs.join(" | "));
   await b.close(); console.log("parcours : OK");
 })().catch(e => { console.error("parcours : ÉCHEC", e.message); process.exit(1); });

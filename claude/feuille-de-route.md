@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.16 — 15/12/2026
+- Socle 1.14 : vraies notifications (demande d'ami, ami accepté, invitation dans un salon), même appli fermée ; page Réglages (roue de l'accueil) avec la section Notifications comme SMOUT ; serveur commun « socle-notifs ».
+- Icône de notification Android (`web/icones/badge-96.png`), service worker qui charge `socle/sw_notifs.js`.
+
 ## 1.15 — 11/12/2026
 - « Cartes identiques » devient « Mode » ; la dernière grille choisie est retenue pour chaque mode (Duo/Trio/Quatro), en solo et en multi.
 - Sous-titres du menu : Solo « Seul face à ta mémoire », Jouer « Toutes les paires, sans une erreur ».

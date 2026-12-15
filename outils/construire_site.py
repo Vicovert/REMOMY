@@ -20,6 +20,7 @@ def trouver_socle(arg):
 SW = """// Généré par outils/construire_site.py : met le jeu en cache pour qu'il s'ouvre sans connexion (appli installable).
 const CACHE = "__CACHE__";
 const FICHIERS = __FICHIERS__;
+importScripts("socle/sw_notifs.js");  // notifications du socle (affichage, notification touchée)
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
