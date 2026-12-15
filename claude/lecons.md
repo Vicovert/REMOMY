@@ -1,5 +1,6 @@
 # Leçons apprises
 
+- `socle.lock` est un JSON `{"commit": "<sha>", "version": "X.Y"}` (lu par les workflows et construire_site.py) : ne jamais l'écraser avec un simple `git rev-parse HEAD` (le CI prenait alors silencieusement le socle `main` à la place du commit verrouillé). Après un changement du socle, régénérer aussi `database.rules.json` (`SOCLE_DIR=… python3 outils/regles.py`).
 - 08/12/2026 : en multijoueur, ne jamais faire passer le tour dès qu'un joueur disparaît de la liste : un rechargement de page le retire un instant (pagehide) ; laisser un délai (5 s) avant de le juger absent.
 - 08/12/2026 : dans p.evaluate de puppeteer, une fonction ne garde pas les variables extérieures (closure non transmise) : passer les valeurs en argument ou écrire des fonctions avec des littéraux.
 - 08/12/2026 : textes et intitulés repris de SMOUT tels quels (ex. « Salons publics ou entre amis ») : ne pas en inventer.
