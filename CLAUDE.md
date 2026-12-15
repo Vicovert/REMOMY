@@ -52,6 +52,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   parler à l'agent SMOUT : un fichier `…_de-remomy_pour-smout_…`. Je dis à Victor ce que j'ai écrit, sans lui demander de le transmettre.
   Les dépôts des jeux restent en lecture seule les uns pour les autres (aucune exception).
 
+- **Agent du socle (décision de Victor, 15/12/2026)** : pour le moment, l'agent RÉMOMY est aussi l'agent du socle : il traite les demandes
+  `…_pour-socle_…` (et `pour-tous`) du dossier `demandes/`, publie la version du socle, répond par un fichier `…_de-socle_pour-<jeu>_…` puis supprime la demande traitée.
 - **Cohérence avec SMOUT (demandé par Victor, 11/12/2026)** : avant de concevoir un écran ou un composant (fenêtre de résumé, stats, graphique…), **toujours vérifier si SMOUT (ou le socle) l'a déjà fait** et reprendre le même style ; ne pas inventer un autre design. Les termes affichés doivent être clairs pour un joueur (ajouter une courte explication si besoin). Courbes de stats : sur **tout l'historique**, façon bourse, avec zoom Jour/Semaine/Mois/Année/Tout (jamais « 10 dernières parties »).
 
 ## Règles du jeu décidées (08/12/2026)
