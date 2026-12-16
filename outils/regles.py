@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Écrit database.rules.json (clé remomy seulement) : modèle commun du socle (salons…) au commit de socle.lock,
-complété par les règles de la partie de RÉMOMY (regles/partie.json).
+complété par les règles de la partie de RÉMOMY (regles/partie.json) et celles de ses données hors salons (regles/racine.json : défi du jour).
 Usage : python3 outils/regles.py [--socle <dossier>] [--verifier]   (--verifier : échoue si le fichier n'est pas à jour)"""
 import os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def generer(socle):
-    r = subprocess.run([sys.executable, os.path.join(socle, "outils", "regles_jeu.py"), "remomy", "--partie", os.path.join(RACINE, "regles", "partie.json")],
+    r = subprocess.run([sys.executable, os.path.join(socle, "outils", "regles_jeu.py"), "remomy", "--partie", os.path.join(RACINE, "regles", "partie.json"), "--racine", os.path.join(RACINE, "regles", "racine.json")],
                        check=True, capture_output=True, text=True)
     return r.stdout
 

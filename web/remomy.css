@@ -70,3 +70,8 @@
 .resume-partie { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 22px 18px; }
 .resume-partie .stats { margin: 0; }
 .resume-partie .t2 { max-width: 380px; line-height: 1.4; }
+
+/* Mémoire du jour : suite des tours dans le résumé (un carré par tour) */
+.mini-suite { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 280px; }
+.mini-suite i { width: 20px; height: 20px; border-radius: 5px; display: block; background: var(--succes); }
+.mini-suite i.x { background: var(--danger); }

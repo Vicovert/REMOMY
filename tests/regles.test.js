@@ -44,3 +44,51 @@ test("salon : le reste vient du modèle du socle (hôte, joueurs)", () => {
   assert.ok(ok(b, "A", "remomy/lobbies/1234/settings/n", 3));
   assert.ok(!ok(b, "B", "remomy/lobbies/1234/partie/autre", 1), "rien d'autre dans partie");
 });
+
+/* Mémoire du jour : /remomy/jour/<date>/<uid> = { e: erreurs, t: secondes, n: pseudo } ; chacun écrit le sien, une seule fois ; tout joueur connecté lit */
+const J = (d, u) => `remomy/jour/${d}/${u}`;
+test("jour : on écrit son résultat une seule fois, jamais celui d'un autre", () => {
+  const b = base();
+  assert.ok(ok(b, "A", J("2026-12-16", "A"), { e: 2, t: 61.5, n: "Léa" }));
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), { e: 0, t: 30, n: "Léa" }), "pas de deuxième essai (ni de correction)");
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), null), "pas d'effacement");
+  assert.ok(!ok(b, "B", J("2026-12-16", "A"), { e: 0, t: 30, n: "Léa" }), "pas au nom d'un autre");
+  assert.ok(!ok(b, null, J("2026-12-16", "Z"), { e: 0, t: 30, n: "Z" }), "sans connexion");
+  assert.ok(ok(b, "A", J("2026-12-17", "A"), { e: 1, t: 40, n: "Léa" }), "un jour différent : permis");
+});
+test("jour : format du résultat et de la date", () => {
+  const b = base();
+  assert.ok(!ok(b, "A", J("hier", "A"), { e: 1, t: 40, n: "L" }), "date invalide");
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), { e: -1, t: 40, n: "L" }), "erreurs négatives");
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), { e: 1, t: 999999, n: "L" }), "temps absurde");
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), { e: 1, t: 40 }), "pseudo manquant");
+  assert.ok(!ok(b, "A", J("2026-12-16", "A"), { e: 1, t: 40, n: "L", x: 1 }), "champ inconnu");
+  assert.ok(ok(b, "A", J("2026-12-17", "A"), { e: 0, t: 0, n: "L", a: 1 }), "abandon : a = 1");
+  assert.ok(!ok(b, "A", J("2026-12-18", "A"), { e: 0, t: 0, n: "L", a: 2 }), "a ne vaut que 1");
+});
+test("jour : lecture par tout joueur connecté, pas sans connexion", () => {
+  const b = base(); ok(b, "A", J("2026-12-16", "A"), { e: 1, t: 40, n: "Léa" });
+  assert.ok(b.peutLire("B", ["remomy", "jour", "2026-12-16"]), "lecture connectée");
+  assert.ok(!b.peutLire(null, ["remomy", "jour", "2026-12-16"]), "pas sans connexion");
+});
+
+/* série de jours en cours (chacun écrit la sienne) et podiums hebdomadaires (écrits une fois, par le premier qui ouvre le jeu après le lundi) */
+test("séries : chacun écrit la sienne, tout joueur connecté lit", () => {
+  const b = base();
+  assert.ok(ok(b, "A", "remomy/series/A", { n: 3, d: "2026-12-16" }));
+  assert.ok(ok(b, "A", "remomy/series/A", { n: 4, d: "2026-12-17" }), "elle évolue");
+  assert.ok(!ok(b, "B", "remomy/series/A", { n: 99, d: "2026-12-17" }), "pas celle d'un autre");
+  assert.ok(!ok(b, "A", "remomy/series/A", { n: -1, d: "2026-12-17" }), "série négative");
+  assert.ok(!ok(b, "A", "remomy/series/A", { n: 3, d: "hier" }), "date invalide");
+  assert.ok(!ok(b, "A", "remomy/series/A", { n: 3, d: "2026-12-17", x: 1 }), "champ inconnu");
+  assert.ok(b.peutLire("B", ["remomy", "series"]) && !b.peutLire(null, ["remomy", "series"]));
+});
+test("podiums : écrits une seule fois par semaine, format imposé, lecture par tout joueur connecté", () => {
+  const b = base(), P = { nb: 3, p1: { uid: "A", n: "Léa", j: 5, e: 0.4, t: 52 }, p2: { uid: "B", n: "Tom", j: 4, e: 1, t: 60 } };
+  assert.ok(ok(b, "B", "remomy/podiums/2026-12-07", P));
+  assert.ok(!ok(b, "A", "remomy/podiums/2026-12-07", { nb: 1, p1: { uid: "A", n: "Léa", j: 7, e: 0, t: 1 } }), "pas de réécriture");
+  assert.ok(!ok(b, "A", "remomy/podiums/2026-12-14", { nb: 1, p9: { uid: "A", n: "Léa", j: 7, e: 0, t: 1 } }), "p1, p2 ou p3 seulement");
+  assert.ok(!ok(b, "A", "remomy/podiums/lundi", P), "date invalide");
+  assert.ok(!ok(b, "A", "remomy/podiums/2026-12-14", { nb: 1, p1: { uid: "A", n: "Léa", j: 8, e: 0, t: 1 } }), "au plus 7 jours");
+  assert.ok(b.peutLire("B", ["remomy", "podiums"]) && !b.peutLire(null, ["remomy", "podiums"]));
+});
