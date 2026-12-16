@@ -161,3 +161,51 @@ test("multi : temps par joueur réglable (tourMs)", () => {
   const m = multi(undefined, { tourMs: 30000 }); assert.strictEqual(m.echeance(), 1000 + 30000);
   m.appliquer(pas("A", "B", 7000)); assert.strictEqual(m.echeance(), 7000 + 30000);
 });
+
+/* ---- Mémoire du jour : même grille pour tous, cartes montrées une à une, classement de la semaine */
+test("jour : défi reproductible (même graine = même grille), Duo 4×4, ordre de présentation complet", () => {
+  const a = R.defiDuJour(12345), b = R.defiDuJour(12345), c = R.defiDuJour(12346);
+  assert.deepStrictEqual(a, b); assert.notDeepStrictEqual(a.cases, c.cases);
+  assert.deepStrictEqual([a.n, a.colonnes, a.lignes, a.cases.length], [2, 4, 4, 16]);
+  for (let k = 0; k < 8; k++) assert.strictEqual(a.cases.filter(x => x === k).length, 2, `couleur ${k} deux fois`);
+  assert.deepStrictEqual([...a.ordre].sort((x, y) => x - y), Array.from({ length: 16 }, (_, i) => i), "chaque carte est montrée une fois");
+});
+test("jour : au plus 2 cartes visibles en même temps (la première se cache quand la 3e se montre)", () => {
+  const ordre = [5, 2, 9, 0, 7];
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 0), [5]);
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 1), [5, 2]);
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 2), [2, 9], "la 1re se cache quand la 3e se montre");
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 4), [0, 7]);
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 5), [7], "dernière carte seule, puis tout se cache");
+  assert.deepStrictEqual(R.visiblesEtape(ordre, 6), []);
+});
+test("jour : classement de la semaine = moins d'erreurs (+ pénalité par jour manqué), puis temps", () => {
+  const semaine = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"];
+  const jours = {
+    "2026-12-14": { A: { e: 0, t: 60, n: "Léa" }, B: { e: 1, t: 50, n: "Tom" }, C: { e: 0, t: 40, n: "Sam" } },
+    "2026-12-15": { A: { e: 2, t: 70, n: "Léa" }, B: { e: 1, t: 55, n: "Tom" } },
+    "2026-12-16": { A: { e: 1, t: 60, n: "Léa" }, B: { e: 1, t: 45, n: "Tom" }, C: { e: 0, t: 30, n: "Sam" } },
+  };
+  const l = R.classementSemaine(jours, semaine, "2026-12-16", 8);
+  // A : 0+2+1 = 3 ; B : 1+1+1 = 3 (temps moyen plus court que A) ; C : 0+8 (mardi manqué)+0 = 8
+  assert.deepStrictEqual(l.map(x => [x.uid, x.erreurs, x.rang]), [["B", 3, 1], ["A", 3, 2], ["C", 8, 3]]);
+  assert.strictEqual(l[0].jours, 3); assert.strictEqual(l[2].jours, 2);
+  assert.deepStrictEqual(l[0].aujourdhui, { e: 1, t: 45 }); assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-17", 8).find(x => x.uid === "C").aujourdhui, null);
+  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-17", 8).find(x => x.uid === "C").erreurs, 8, "aujourd'hui pas encore joué : pas de pénalité");
+  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-18", 8).find(x => x.uid === "C").erreurs, 16, "le jeudi manqué compte une fois passé");
+});
+test("jour : un jour manqué ne compte qu'après le premier jour joué de la semaine (pas de pénalité avant d'arriver)", () => {
+  const semaine = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"];
+  const l = R.classementSemaine({ "2026-12-16": { A: { e: 1, t: 50, n: "A" } }, "2026-12-17": {} }, semaine, "2026-12-17", 8);
+  assert.strictEqual(l[0].erreurs, 1, "arrivé mercredi : lundi et mardi ne coûtent rien");
+  assert.strictEqual(R.classementSemaine({ "2026-12-16": { A: { e: 1, t: 50, n: "A" } } }, semaine, "2026-12-18", 8)[0].erreurs, 9, "jeudi manqué après être arrivé : 8 de plus");
+});
+test("jour : ex aequo (mêmes erreurs et même temps) = même rang", () => {
+  const l = R.classementSemaine({ "2026-12-14": { A: { e: 1, t: 50, n: "A" }, B: { e: 1, t: 50, n: "B" }, C: { e: 2, t: 10, n: "C" } } }, ["2026-12-14"], "2026-12-14", 8);
+  assert.deepStrictEqual(l.map(x => x.rang), [1, 1, 3]);
+});
+test("jour : la partie garde la suite des tours (o = série trouvée, x = tour raté) pour le partage", () => {
+  const p = new R.Partie({ n: 2, colonnes: 2, lignes: 2, cases: [0, 1, 0, 1] });
+  p.retourner(0); p.retourner(1); p.recacher(); p.retourner(0); p.retourner(2); p.retourner(1); p.retourner(3);
+  assert.strictEqual(p.suite.join(""), "xoo");
+});

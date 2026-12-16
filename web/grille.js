@@ -1,5 +1,6 @@
 /* REMOMY — affichage de la grille : cartes qui se retournent, mélange visuel, chronomètre.
    Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() })
+   Mémoire du jour : jour = { ordre, rythmeMs } (cartes montrées une à une, 2 au plus ; le chrono part au premier retournement ; résultat avec la suite des tours).
    Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
    l'écran remplit multi.api = { partie, afficher(), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
@@ -18,7 +19,7 @@
     return cases.map(col => libres.get(col).shift());
   }
 
-  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter, cases: imposees, partie: imposee, multi }) {
+  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter, cases: imposees, partie: imposee, multi, jour }) {
     const params = new URLSearchParams(location.search), test = params.get("test") === "1";
     const rapide = test && params.get("rapide") === "1", k = rapide ? 0.1 : 1;
     const ms = v => Math.round(v * k);
@@ -32,7 +33,8 @@
     const attendre = (f, d) => { const t = setTimeout(f, d); minuteurs.push(t); };
 
     const elChrono = h("div.jeu-chrono", {}, "00:00");
-    const elTent = h("b", {}, "0"), elSeries = h("b", {}, `0/${partie.s.seriesTotal}`);
+    const elTent = h("b", {}, "0"), elSeries = h("b", {}, `0/${partie.s.seriesTotal}`), elCarte = h("b", {}, `0 / ${cases.length}`);
+    const elStats = h("div.jeu-stats", {}, h("div", {}, jour ? "Erreurs" : "Tentatives", elTent), h("div", {}, "Séries", elSeries));
     const elGrille = h("div.jeu-grille");
     const zone = h("div.jeu-zone", {}, elGrille);
     const boutons = cases.map((col, i) => {
@@ -47,11 +49,11 @@
     const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
     const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
     const demanderQuitter = multi ? multi.quitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
-    const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : "Solo");
+    const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : jour ? "Accueil" : "Solo");
     if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
     const page = ecran(
       haut,
-      multi ? multi.barre : h("div.jeu-barre", {}, elChrono, h("div.jeu-stats", {}, h("div", {}, "Tentatives", elTent), h("div", {}, "Séries", elSeries))),
+      multi ? multi.barre : h("div.jeu-barre", {}, elChrono, elStats),
       zone);
     page.classList.add("page-jeu");
     Socle.enJeu = true; Socle.quitterJeu = demanderQuitter;   // le retour du téléphone passe par la même confirmation
@@ -77,7 +79,7 @@
         const e = partie.etat(i); b.dataset.etat = e === "trouvee" ? "trouvee" : e === "visible" ? "visible" : "cachee";
         b.classList.toggle("attente", e === "visible");
       });
-      elTent.textContent = String(partie.s.tentatives); elSeries.textContent = `${partie.s.seriesTrouvees}/${partie.s.seriesTotal}`;
+      elTent.textContent = String(jour ? partie.s.erreurs : partie.s.tentatives); elSeries.textContent = `${partie.s.seriesTrouvees}/${partie.s.seriesTotal}`;
     }
     const majChrono = () => { elChrono.textContent = mmss(Math.floor((fini ? tempsMs : t0 ? performance.now() - t0 : 0) / 1000)); };
     function demarrerChrono() { t0 = performance.now(); horloge = setInterval(majChrono, 250); }
@@ -85,13 +87,14 @@
     function cliquer(i) {
       if (multi) { if (!anim) multi.clic(i); return; }
       if (anim || fini) return;
+      if (jour && !t0) demarrerChrono();   // le chrono part au premier retournement, après la mémorisation
       const r = partie.retourner(i);
       if (r.action === "ignore") return;
       afficher();
       if (r.action === "rate") attendre(() => { partie.recacher(); afficher(); }, ms(ECHEC_MS));
       if (r.action === "trouve" && r.fin) {
         fini = true; tempsMs = Math.round(performance.now() - t0); clearInterval(horloge); majChrono();
-        attendre(() => surFin({ tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString() }), ms(RETOURNEMENT_MS) + 300);
+        attendre(() => surFin({ tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString(), ...(jour ? { suite: partie.suite.join("") } : {}) }), ms(RETOURNEMENT_MS) + 300);
       }
     }
 
@@ -107,7 +110,24 @@
     }
     const hasardVisuel = Math.random;   // le désordre visuel n'a aucun effet sur la partie
 
+    // Mémoire du jour : les cartes se montrent une à une (2 au plus en même temps, chacune une seule fois), puis on joue
+    function memoriser() {
+      anim = true; disposer();
+      const total = jour.ordre.length, rythme = ms(jour.rythmeMs || 1200);
+      elChrono.textContent = "Mémorise"; elStats.replaceChildren(h("div", {}, "Carte", elCarte));
+      let k = 0;
+      const etape = () => {
+        const vis = Remomy.visiblesEtape(jour.ordre, k);
+        boutons.forEach((b, i) => { b.dataset.etat = vis.includes(i) ? "visible" : "cachee"; });
+        elCarte.textContent = `${Math.min(k + 1, total)} / ${total}`;
+        if (k > total) { anim = false; elChrono.textContent = "00:00"; elStats.replaceChildren(h("div", {}, "Erreurs", elTent), h("div", {}, "Séries", elSeries)); afficher(); return; }
+        k++; attendre(etape, rythme);
+      };
+      attendre(etape, ms(600));
+    }
+
     function lancer() {
+      if (jour) return memoriser();
       disposer();
       const partir = () => { anim = false; afficher(); if (multi) { if (multi.pret) multi.pret(); } else demarrerChrono(); };
       if (!animation) { partir(); return; }

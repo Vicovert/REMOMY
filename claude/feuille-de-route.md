@@ -2,6 +2,10 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.19 — 16/12/2026
+- **Mémoire du jour** : même grille Duo 4×4 pour tous (tirée de la date), cartes montrées une à une (2 au plus, 1,2 s chacune), puis on retrouve les paires ; score = erreurs puis temps ; une seule partie par jour, avec un compte ; quitter ou recharger en cours = perdue (20 erreurs) ; série de jours, partage sans révéler la grille, classement de la semaine (jour manqué = 8 erreurs après son 1er jour joué), rappel par notification.
+- Socle 1.17 : bouton « Inviter » de retour après 15 s, tiroirs fermés en touchant à côté (demande de SMOUT), `Socle.Jour`, `Socle.classement`, `regles_jeu --racine`.
+
 ## 1.18 — 15/12/2026
 - Socle 1.16 : la courbe « Évolution de la mémoire » montre une partie par point, à tous les zooms (plus de moyenne par jour ni par semaine).
 

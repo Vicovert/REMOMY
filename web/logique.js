@@ -36,6 +36,7 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
       this.vues = new Set();     // cases vues face visible lors d'un tour précédent
       this.s = { tentatives: 0, erreurs: 0, erreursMemoire: 0, chance: 0, meilleureSerie: 0, seriesTrouvees: 0, seriesTotal: this.cases.length / n };
       this.serie = 0;
+      this.suite = [];           // un caractère par tour : o = série trouvée, x = tour raté (partage du résultat du jour)
     }
     etat(i) { return this._etat[i]; }
     // action : "ignore" (clic sans effet), "attente" (tour en cours), "trouve" (série complète), "rate" (le tour s'arrête)
@@ -49,7 +50,7 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
         // (les cartes du tour en cours ne comptent pas : elles viennent d'être retournées)
         const connue = this.cases.findIndex((c, j) => c === couleur && !this.tour.includes(j) && this.vues.has(j) && this._etat[j] !== "trouvee");
         if (connue >= 0) this.s.erreursMemoire++;
-        this.tour.forEach(j => this.vues.add(j));
+        this.tour.forEach(j => this.vues.add(j)); this.suite.push("x");
         this.bloquee = true;
         return { action: "rate", cartes: [...this.tour], fin: false };
       }
@@ -57,7 +58,7 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
       const cartes = [...this.tour];
       if (!cartes.every(j => this.vues.has(j))) this.s.chance++;  // coup de chance : toutes les cartes de la série n'avaient pas été vues avant ce tour
       cartes.forEach(j => { this._etat[j] = "trouvee"; }); this.tour = [];
-      this.s.tentatives++; this.s.seriesTrouvees++; this.serie++; this.s.meilleureSerie = Math.max(this.s.meilleureSerie, this.serie);
+      this.suite.push("o"); this.s.tentatives++; this.s.seriesTrouvees++; this.serie++; this.s.meilleureSerie = Math.max(this.s.meilleureSerie, this.serie);
       return { action: "trouve", cartes, fin: this.s.seriesTrouvees === this.s.seriesTotal };
     }
     // à appeler une fois le délai d'un tour raté écoulé : les cartes se recachent, on peut rejouer
@@ -123,6 +124,30 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   Remomy.COULEURS_CARTES = COULEURS_CARTES;
   Remomy.NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatro" };  // noms des réglages « cartes identiques »
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
+  /* ---- Mémoire du jour : même grille pour tous (Duo 4×4 tiré de la graine du jour) ; les cartes se montrent une à une dans `ordre`,
+     deux au plus en même temps. Score = erreurs puis temps ; classement de la semaine = erreurs cumulées, un jour manqué (après son premier jour de la semaine) coûte PENALITE_JOUR erreurs. */
+  const PENALITE_JOUR = 8;
+  function defiDuJour(graine) {
+    const hasard = aleatoire(graine), cases = tirer(2, 4, 4, hasard), ordre = cases.map((_, i) => i);
+    for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
+    return { n: 2, colonnes: 4, lignes: 4, cases, ordre };
+  }
+  // cartes visibles à l'étape k de la mémorisation : la carte k et la précédente (la 1re se cache quand la 3e se montre) ; après la dernière, plus rien
+  const visiblesEtape = (ordre, k) => ordre.slice(Math.max(0, k - 1), k + 1);
+  // jours = { "AAAA-MM-JJ": { uid: { e: erreurs, t: secondes, n: pseudo } } } ; semaine = 7 dates ; auj = date du jour
+  function classementSemaine(jours, semaine, auj, penalite = PENALITE_JOUR) {
+    const joueurs = new Map();
+    for (const d of semaine) for (const [uid, r] of Object.entries(jours[d] || {})) if (!joueurs.has(uid)) joueurs.set(uid, { uid, pseudo: r.n });
+    const l = [...joueurs.values()].map(j => {
+      let erreurs = 0, temps = 0, n = 0;   // un jour manqué ne coûte qu'après le premier jour joué de la semaine
+      for (const d of semaine) { const r = (jours[d] || {})[j.uid]; if (r) { erreurs += r.e; temps += r.t; n++; } else if (d < auj && n > 0) erreurs += penalite; }
+      const r = (jours[auj] || {})[j.uid];
+      return { uid: j.uid, pseudo: (jours[auj] || {})[j.uid]?.n || j.pseudo, erreurs, jours: n, tempsMoyen: n ? temps / n : 0, aujourdhui: r ? { e: r.e, t: r.t } : null };
+    }).sort((a, b) => a.erreurs - b.erreurs || a.tempsMoyen - b.tempsMoyen);
+    l.forEach((x, i) => { const p = l.findIndex(y => y.erreurs === x.erreurs && y.tempsMoyen === x.tempsMoyen); x.rang = p + 1; });
+    return l;
+  }
+  Remomy.defiDuJour = defiDuJour; Remomy.visiblesEtape = visiblesEtape; Remomy.classementSemaine = classementSemaine; Remomy.PENALITE_JOUR = PENALITE_JOUR;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
   Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];
 })();

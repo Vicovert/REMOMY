@@ -179,6 +179,28 @@
             }
           }
         }
+      },
+      "jour": {
+        "$date": {
+          ".read": "auth != null",
+          ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.hasChildren(['e', 't', 'n'])",
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          }
+        }
       }
     }
   }
