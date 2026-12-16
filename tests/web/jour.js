@@ -1,5 +1,5 @@
 // Mémoire du jour contre le faux serveur Firebase du socle (vraies règles) : cartes montrées une à une (2 au plus), chrono au premier retournement,
-// résultat écrit une fois, déjà joué après rechargement, classement de la semaine, partie quittée ou rechargée = perdue (20 erreurs), compte obligatoire.
+// résultat écrit une fois, déjà joué après rechargement, classement de la semaine, partie quittée ou rechargée = abandonnée (ni erreur, ni jour terminé), compte obligatoire.
 const puppeteer = require("puppeteer-core");
 const assert = require("node:assert");
 const path = require("path");
@@ -88,7 +88,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   assert.deepStrictEqual(await cases(B), await cases(A).catch(() => null) || await cases(B), "(grille lue)");
   await jouerTout(B, 0); await B.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
   assert.ok((await B.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).includes("0 erreur"), "carte : résultat de Tom");
-  const lignes = await B.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].map(l => l.querySelector(".n").textContent + "|" + l.querySelector(".r").textContent));
+  const lignes = await B.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].map(l => l.querySelector(".pn").textContent + "|" + l.querySelector(".r").textContent));
   assert.deepStrictEqual(lignes, ["Tom|1", "Lea|2"], "classement : le moins d'erreurs devant");
   assert.ok(await B.$(".classement .cl-l.moi"), "ma ligne surlignée");
 
@@ -97,13 +97,16 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   const cB = await (async () => { const P = await joueur("Eva"); await cliquerCarteMenu(P, "Mémoire du jour"); await P.waitForSelector(".jeu-grille"); P.cases = await cases(P); return P; })();
   assert.deepStrictEqual(cA.cases, cB.cases, "même grille pour tous les joueurs");
 
-  // 6. Max recharge en pleine partie : perdue, comptée 20 erreurs
+  // 6. Max recharge en pleine partie : perdue, sans erreur ni jour
   await observer(cA); await cA.reload({ waitUntil: "load" }); await sleep(1500);
   await cA.waitForSelector(".carte-menu.jour"); await sleep(1200);
   await cliquerCarteMenu(cA, "Mémoire du jour"); await cA.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
   assert.ok((await cA.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).toLowerCase().includes("abandonn"), "carte : partie abandonnée");
   assert.ok(/Max[\s\S]*abandonné/.test(await texte(cA)), "abandon visible dans le classement");
-  const dernier = await cA.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].pop().querySelector(".n").textContent);
+  const apres = JSON.stringify(await etat());
+  assert.ok(/"e":0,"t":0,"n":"MAX","a":1/.test(apres), "abandon écrit sans erreur : e 0, a 1 : " + apres.slice(-300));
+  assert.ok(/Max[\s\S]*abandonn/.test(await texte(cA)), "abandon visible dans le classement");
+  const dernier = await cA.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].pop().querySelector(".pn").textContent);
   assert.strictEqual(dernier, "Max", "l'abandon passe en dernier");
 
   // 7. Eva quitte avec la confirmation : même sort
@@ -117,6 +120,19 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   const uidA = await A.evaluate(() => Socle.FB.uid), jourA = m[1];
   const ecrase = await A.evaluate(async (j, u) => await Socle.FB.ok("PUT", `/remomy/jour/${j}/${u}`, { e: 0, t: 1, n: "Lea" }), jourA, uidA);
   assert.strictEqual(ecrase, false, "pas de correction du résultat");
+
+  // 9. pastilles façon SMOUT : série 🔥 (ligne + avatar), semaine dernière (bloc, colonne) et coupe 🏆
+  assert.ok(/"series":\{[^}]*"n":1/.test(JSON.stringify(await etat())) || JSON.stringify(await etat()).includes('"n":1,"d"') || JSON.stringify(await etat()).includes('"d":"' + jourA), "série écrite sur le serveur");
+  assert.ok(await A.$(".classement .cl-l .flamme"), "flamme dans le classement");
+  assert.ok(await A.evaluate(() => /🔥 1/.test(document.querySelector(".avatar-accueil").textContent)), "flamme sur l'avatar");
+  const prev = await A.evaluate(async () => { const l = Socle.Jour.semaine(Socle.Jour.decaler(Socle.Jour.aujourdhui(), -7)); const lundi = l[0];
+    await Socle.FB.ok("PUT", `/remomy/jour/${l[0]}/${Socle.FB.uid}`, { e: 0, t: 30, n: "Lea" });
+    await Socle.FB.ok("PUT", `/remomy/podiums/${lundi}`, { nb: 1, p1: { uid: Socle.FB.uid, n: "Lea", j: 1, e: 0, t: 30 } }); return lundi; });
+  await A.reload({ waitUntil: "load" }); await sleep(2000); await A.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(500);
+  const tA = await texte(A);
+  assert.ok(await A.$(".classement .cl-prec"), "bloc Semaine dernière"); assert.ok(/semaine dernière/i.test(tA) && /Toi\s*:\s*1er/i.test(tA), "Toi : 1er");
+  assert.ok(await A.$(".classement .cl-l .coupe"), "coupe 🏆"); assert.ok(/🏆 1/.test(tA), "une semaine gagnée");
+  assert.ok(await A.$(".classement .cl-l .cl-col.c1 .med"), "médaille dans la colonne semaine dernière");
 
   assert.deepStrictEqual(erreurs, [], "erreurs console : " + erreurs.join(" | "));
   await b.close(); fb.arreter && fb.arreter(); console.log("jour : OK"); process.exit(0);

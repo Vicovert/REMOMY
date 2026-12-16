@@ -125,8 +125,8 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   Remomy.NOMS_N = { 2: "Duo", 3: "Trio", 4: "Quatro" };  // noms des réglages « cartes identiques »
   Remomy.GRILLES = GRILLES; Remomy.grilleValide = grilleValide; Remomy.corrigerGrille = corrigerGrille;
   /* ---- Mémoire du jour : même grille pour tous (Duo 4×4 tiré de la graine du jour) ; les cartes se montrent une à une dans `ordre`,
-     deux au plus en même temps. Score = erreurs puis temps ; classement de la semaine = erreurs cumulées, un jour manqué (après son premier jour de la semaine) coûte PENALITE_JOUR erreurs. */
-  const PENALITE_JOUR = 8;
+     deux au plus en même temps. Score = erreurs puis temps. Classement de la semaine (comme le mot du jour de SMOUT) : 1) jours terminés (la série),
+     2) erreurs moyennes, 3) temps moyen. Un jour manqué ou abandonné n'ajoute ni erreur ni jour. */
   function defiDuJour(graine) {
     const hasard = aleatoire(graine), cases = tirer(2, 4, 4, hasard), ordre = cases.map((_, i) => i);
     for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
@@ -134,20 +134,31 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
   }
   // cartes visibles à l'étape k de la mémorisation : la carte k et la précédente (la 1re se cache quand la 3e se montre) ; après la dernière, plus rien
   const visiblesEtape = (ordre, k) => ordre.slice(Math.max(0, k - 1), k + 1);
-  // jours = { "AAAA-MM-JJ": { uid: { e: erreurs, t: secondes, n: pseudo } } } ; semaine = 7 dates ; auj = date du jour
-  function classementSemaine(jours, semaine, auj, penalite = PENALITE_JOUR) {
+  // jours = { "AAAA-MM-JJ": { uid: { e: erreurs, t: secondes, n: pseudo, a?: 1 (abandon) } } } ; semaine = 7 dates ; auj = date du jour
+  function classementSemaine(jours, semaine, auj) {
     const joueurs = new Map();
     for (const d of semaine) for (const [uid, r] of Object.entries(jours[d] || {})) if (!joueurs.has(uid)) joueurs.set(uid, { uid, pseudo: r.n });
     const l = [...joueurs.values()].map(j => {
-      let erreurs = 0, temps = 0, n = 0;   // un jour manqué ne coûte qu'après le premier jour joué de la semaine
-      for (const d of semaine) { const r = (jours[d] || {})[j.uid]; if (r) { erreurs += r.e; temps += r.t; n++; } else if (d < auj && n > 0) erreurs += penalite; }
+      let erreurs = 0, temps = 0, n = 0;
+      for (const d of semaine) { const r = (jours[d] || {})[j.uid]; if (r && !r.a) { erreurs += r.e; temps += r.t; n++; } }
       const r = (jours[auj] || {})[j.uid];
-      return { uid: j.uid, pseudo: (jours[auj] || {})[j.uid]?.n || j.pseudo, erreurs, jours: n, tempsMoyen: n ? temps / n : 0, aujourdhui: r ? { e: r.e, t: r.t } : null };
-    }).sort((a, b) => a.erreurs - b.erreurs || a.tempsMoyen - b.tempsMoyen);
-    l.forEach((x, i) => { const p = l.findIndex(y => y.erreurs === x.erreurs && y.tempsMoyen === x.tempsMoyen); x.rang = p + 1; });
+      return { uid: j.uid, pseudo: (r && r.n) || j.pseudo, jours: n, erreurs, erreursMoy: n ? erreurs / n : 0, tempsMoyen: n ? temps / n : 0, aujourdhui: r ? { e: r.e, t: r.t, a: !!r.a } : null };
+    }).sort((a, b) => b.jours - a.jours || a.erreursMoy - b.erreursMoy || a.tempsMoyen - b.tempsMoyen);
+    l.forEach((x, i) => { x.rang = 1 + l.findIndex(y => y.jours === x.jours && y.erreursMoy === x.erreursMoy && y.tempsMoyen === x.tempsMoyen); });
     return l;
   }
-  Remomy.defiDuJour = defiDuJour; Remomy.visiblesEtape = visiblesEtape; Remomy.classementSemaine = classementSemaine; Remomy.PENALITE_JOUR = PENALITE_JOUR;
+  // podium d'une semaine terminée (3 premiers du classement) tel qu'il est écrit dans /remomy/podiums/<lundi> ; vide s'il n'y a eu personne
+  const podiumSemaine = l => {
+    const p = { nb: l.length };
+    l.slice(0, 3).forEach((x, i) => { p["p" + (i + 1)] = { uid: x.uid, n: x.pseudo || "?", j: x.jours, e: Math.round(x.erreursMoy * 100) / 100, t: Math.round(x.tempsMoyen) }; });
+    return l.length ? p : null;
+  };
+  // nombre de semaines gagnées par joueur (coupes 🏆) : podiums = { lundi: { p1: { uid } } }
+  const coupes = podiums => { const c = {}; for (const p of Object.values(podiums || {})) if (p && p.p1) c[p.p1.uid] = (c[p.p1.uid] || 0) + 1; return c; };
+  // série en cours enregistrée { n, d } : valable si le dernier jour joué est aujourd'hui ou hier
+  const serieEnCours = (s, auj, hier) => (s && (s.d === auj || s.d === hier) ? +s.n || 0 : 0);
+  Remomy.podiumSemaine = podiumSemaine; Remomy.coupes = coupes; Remomy.serieEnCours = serieEnCours;
+  Remomy.defiDuJour = defiDuJour; Remomy.visiblesEtape = visiblesEtape; Remomy.classementSemaine = classementSemaine;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
   Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];
 })();

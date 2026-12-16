@@ -198,7 +198,102 @@
             },
             "$autre": {
               ".validate": false
+            },
+            "a": {
+              ".validate": "newData.val() === 1"
             }
+          }
+        }
+      },
+      "series": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n', 'd'])",
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3650"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          },
+          "$autre": {
+            ".validate": false
+          }
+        }
+      },
+      "podiums": {
+        ".read": "auth != null",
+        "$sem": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "$sem.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['nb'])",
+          "nb": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "p1": {
+            ".validate": "newData.hasChildren(['uid', 'n', 'j', 'e', 't'])",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "j": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "p2": {
+            ".validate": "newData.hasChildren(['uid', 'n', 'j', 'e', 't'])",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "j": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "p3": {
+            ".validate": "newData.hasChildren(['uid', 'n', 'j', 'e', 't'])",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "j": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "$autre": {
+            ".validate": false
           }
         }
       }

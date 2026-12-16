@@ -179,33 +179,48 @@ test("jour : au plus 2 cartes visibles en même temps (la première se cache qua
   assert.deepStrictEqual(R.visiblesEtape(ordre, 5), [7], "dernière carte seule, puis tout se cache");
   assert.deepStrictEqual(R.visiblesEtape(ordre, 6), []);
 });
-test("jour : classement de la semaine = moins d'erreurs (+ pénalité par jour manqué), puis temps", () => {
+test("jour : classement de la semaine = jours terminés (série), puis erreurs moyennes, puis temps moyen", () => {
   const semaine = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"];
   const jours = {
     "2026-12-14": { A: { e: 0, t: 60, n: "Léa" }, B: { e: 1, t: 50, n: "Tom" }, C: { e: 0, t: 40, n: "Sam" } },
-    "2026-12-15": { A: { e: 2, t: 70, n: "Léa" }, B: { e: 1, t: 55, n: "Tom" } },
+    "2026-12-15": { A: { e: 2, t: 70, n: "Léa" }, B: { e: 1, t: 55, n: "Tom" }, C: { e: 0, t: 0, a: 1, n: "Sam" } },
     "2026-12-16": { A: { e: 1, t: 60, n: "Léa" }, B: { e: 1, t: 45, n: "Tom" }, C: { e: 0, t: 30, n: "Sam" } },
   };
-  const l = R.classementSemaine(jours, semaine, "2026-12-16", 8);
-  // A : 0+2+1 = 3 ; B : 1+1+1 = 3 (temps moyen plus court que A) ; C : 0+8 (mardi manqué)+0 = 8
-  assert.deepStrictEqual(l.map(x => [x.uid, x.erreurs, x.rang]), [["B", 3, 1], ["A", 3, 2], ["C", 8, 3]]);
-  assert.strictEqual(l[0].jours, 3); assert.strictEqual(l[2].jours, 2);
-  assert.deepStrictEqual(l[0].aujourdhui, { e: 1, t: 45 }); assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-17", 8).find(x => x.uid === "C").aujourdhui, null);
-  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-17", 8).find(x => x.uid === "C").erreurs, 8, "aujourd'hui pas encore joué : pas de pénalité");
-  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-18", 8).find(x => x.uid === "C").erreurs, 16, "le jeudi manqué compte une fois passé");
+  const l = R.classementSemaine(jours, semaine, "2026-12-16");
+  // A et B : 3 jours terminés ; A 1 erreur de moyenne, B 1 aussi mais plus rapide ; C : 2 jours (abandon du 15 = ni jour, ni erreur)
+  assert.deepStrictEqual(l.map(x => [x.uid, x.jours, x.rang]), [["B", 3, 1], ["A", 3, 2], ["C", 2, 3]]);
+  assert.deepStrictEqual(l.map(x => x.erreursMoy), [1, 1, 0], "moyenne des jours terminés seulement");
+  assert.deepStrictEqual(l[0].aujourdhui, { e: 1, t: 45, a: false });
+  assert.deepStrictEqual(l[2].tempsMoyen, 35, "le temps de l'abandon ne compte pas");
+  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-17").find(x => x.uid === "C").aujourdhui, null);
+  assert.strictEqual(R.classementSemaine(jours, semaine, "2026-12-15").find(x => x.uid === "C").aujourdhui.a, true, "abandon signalé");
 });
-test("jour : un jour manqué ne compte qu'après le premier jour joué de la semaine (pas de pénalité avant d'arriver)", () => {
-  const semaine = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"];
-  const l = R.classementSemaine({ "2026-12-16": { A: { e: 1, t: 50, n: "A" } }, "2026-12-17": {} }, semaine, "2026-12-17", 8);
-  assert.strictEqual(l[0].erreurs, 1, "arrivé mercredi : lundi et mardi ne coûtent rien");
-  assert.strictEqual(R.classementSemaine({ "2026-12-16": { A: { e: 1, t: 50, n: "A" } } }, semaine, "2026-12-18", 8)[0].erreurs, 9, "jeudi manqué après être arrivé : 8 de plus");
+test("jour : un jour manqué n'ajoute rien (ni erreur, ni jour) ; moins d'erreurs moyennes à égalité de jours", () => {
+  const semaine = ["2026-12-14", "2026-12-15", "2026-12-16"];
+  const l = R.classementSemaine({ "2026-12-14": { A: { e: 3, t: 10, n: "A" }, B: { e: 1, t: 90, n: "B" } }, "2026-12-15": { B: { e: 1, t: 90, n: "B" } } }, semaine, "2026-12-16");
+  assert.deepStrictEqual(l.map(x => [x.uid, x.jours]), [["B", 2], ["A", 1]], "2 jours terminés devant 1, même avec plus d'erreurs");
+  const m = R.classementSemaine({ "2026-12-14": { A: { e: 3, t: 10, n: "A" }, B: { e: 1, t: 90, n: "B" } } }, semaine, "2026-12-14");
+  assert.deepStrictEqual(m.map(x => x.uid), ["B", "A"], "à égalité de jours : moins d'erreurs");
 });
-test("jour : ex aequo (mêmes erreurs et même temps) = même rang", () => {
-  const l = R.classementSemaine({ "2026-12-14": { A: { e: 1, t: 50, n: "A" }, B: { e: 1, t: 50, n: "B" }, C: { e: 2, t: 10, n: "C" } } }, ["2026-12-14"], "2026-12-14", 8);
+test("jour : ex aequo (mêmes jours, erreurs et temps) = même rang", () => {
+  const l = R.classementSemaine({ "2026-12-14": { A: { e: 1, t: 50, n: "A" }, B: { e: 1, t: 50, n: "B" }, C: { e: 2, t: 10, n: "C" } } }, ["2026-12-14"], "2026-12-14");
   assert.deepStrictEqual(l.map(x => x.rang), [1, 1, 3]);
 });
 test("jour : la partie garde la suite des tours (o = série trouvée, x = tour raté) pour le partage", () => {
   const p = new R.Partie({ n: 2, colonnes: 2, lignes: 2, cases: [0, 1, 0, 1] });
   p.retourner(0); p.retourner(1); p.recacher(); p.retourner(0); p.retourner(2); p.retourner(1); p.retourner(3);
   assert.strictEqual(p.suite.join(""), "xoo");
+});
+
+test("podium de la semaine, coupes et série en cours", () => {
+  const l = R.classementSemaine({ "2026-12-07": { A: { e: 1, t: 50, n: "Léa" }, B: { e: 0, t: 90, n: "Tom" }, C: { e: 3, t: 10, n: "Sam" }, D: { e: 5, t: 10, n: "Jade" } }, "2026-12-08": { A: { e: 1, t: 50, n: "Léa" } } }, ["2026-12-07", "2026-12-08"], "2026-12-08");
+  const p = R.podiumSemaine(l);
+  assert.strictEqual(p.nb, 4); assert.strictEqual(p.p1.uid, "A"); assert.strictEqual(p.p1.j, 2); assert.strictEqual(p.p2.uid, "B"); assert.strictEqual(p.p3.uid, "C"); assert.strictEqual(p.p4, undefined);
+  assert.strictEqual(R.podiumSemaine([]), null);
+  assert.deepStrictEqual(R.coupes({ s1: { p1: { uid: "A" } }, s2: { p1: { uid: "A" } }, s3: { p1: { uid: "B" } } }), { A: 2, B: 1 });
+  assert.deepStrictEqual(R.coupes(null), {});
+  assert.strictEqual(R.serieEnCours({ n: 4, d: "2026-12-16" }, "2026-12-16", "2026-12-15"), 4);
+  assert.strictEqual(R.serieEnCours({ n: 4, d: "2026-12-15" }, "2026-12-16", "2026-12-15"), 4);
+  assert.strictEqual(R.serieEnCours({ n: 4, d: "2026-12-10" }, "2026-12-16", "2026-12-15"), 0);
+  assert.strictEqual(R.serieEnCours(null, "2026-12-16", "2026-12-15"), 0);
 });
