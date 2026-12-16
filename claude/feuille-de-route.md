@@ -3,7 +3,8 @@
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
 ## 1.19 — 16/12/2026
-- **Mémoire du jour** : même grille Duo 4×4 pour tous (tirée de la date), cartes montrées une à une (2 au plus, 1,2 s chacune), puis on retrouve les paires ; score = erreurs puis temps ; une seule partie par jour, avec un compte ; quitter ou recharger en cours = perdue (20 erreurs) ; série de jours, partage sans révéler la grille, classement de la semaine (jour manqué = 8 erreurs après son 1er jour joué), rappel par notification.
+- **Mémoire du jour** (carte sous Solo et Multijoueur) : même grille Duo 4×4 pour tous (tirée de la date), cartes montrées une à une (2 au plus, 1,2 s chacune), puis on retrouve les paires ; score = erreurs puis temps ; une partie par jour, avec un compte ; quitter ou recharger en cours = abandon (aucune erreur ajoutée, jour non compté dans la série) ; partage sans révéler la grille, rappel par notification. Pas de page dédiée : résultat dans la carte et une fenêtre.
+- **Classement de la semaine sur l'accueil**, façon SMOUT : 1) jours terminés (la série), 2) erreurs moyennes, 3) temps moyen ; pastilles 🔥 série et 🏆 semaines gagnées, colonne et bloc « Semaine dernière », flamme sur l'avatar. Données : `/remomy/jour`, `/remomy/series`, `/remomy/podiums`.
 - Socle 1.17 : bouton « Inviter » de retour après 15 s, tiroirs fermés en touchant à côté (demande de SMOUT), `Socle.Jour`, `Socle.classement`, `regles_jeu --racine`.
 
 ## 1.18 — 15/12/2026
