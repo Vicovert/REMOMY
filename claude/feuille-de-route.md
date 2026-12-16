@@ -3,6 +3,7 @@
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
 ## 1.20 — 16/12/2026
+- Carte « Mémoire du jour » en bleu clair comme le mot du jour de SMOUT.
 - Mémoire du jour, fiabilité (demandée par Victor après comparaison avec le mot du jour de SMOUT) :
   - deux cartes montrées en même temps ne sont jamais de la même couleur ;
   - quitter ou recharger : la partie est reprise là où elle en était (cartes retournées, erreurs, temps ; mémorisation non rejouée), « Abandonner » encadré avec confirmation sous la grille ;

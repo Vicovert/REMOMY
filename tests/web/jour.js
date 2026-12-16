@@ -67,8 +67,8 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   // fin de partie : retour à l'accueil (plus de page « Mémoire du jour »), classement dessous, carte avec le résultat
   await A.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(300);
   assert.ok(!(await A.$(".page-jour-fini")), "pas de page de résultat");
-  assert.ok((await A.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).includes("1 erreur"), "la carte dit le résultat du jour");
-  assert.ok((await A.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).includes("prochaine grille dans"), "la carte dit quand revenir");
+  assert.ok((await A.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).includes("1 erreur"), "la carte dit le résultat du jour");
+  assert.ok((await A.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).includes("prochaine grille dans"), "la carte dit quand revenir");
   assert.ok((await texte(A)).includes("Aujourd'hui : 1 erreur"), "ma ligne du classement");
   let d = await etat(); const jours = d.demo ? d.demo : d; const brut = JSON.stringify(d);
   const m = brut.match(/"remomy":\{[^]*?"jour":\{"(\d{4}-\d{2}-\d{2})":\{"([^"]+)":\{"e":1,"t":([0-9.]+),"n":"LEA"\}/);
@@ -77,7 +77,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
 
   // 3. rechargement : déjà joué, pas de nouvelle partie
   await A.reload({ waitUntil: "load" }); await sleep(1500);
-  await A.waitForSelector(".carte-menu.jour"); await sleep(1200);
+  await A.waitForSelector(".carte-menu.mdj"); await sleep(1200);
   await cliquerCarteMenu(A, "Mémoire du jour"); await attendreTexte(A, "Terminé en 1 erreur"); await attendreTexte(A, "Prochaine grille dans");
   assert.ok(!(await A.$(".jeu-grille")), "pas de deuxième partie le même jour");
   await A.evaluate(() => [...document.querySelectorAll("button")].find(x => x.offsetParent && x.textContent.trim() === "Fermer").click());
@@ -87,7 +87,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await cliquerCarteMenu(B, "Mémoire du jour"); await B.waitForSelector(".jeu-grille"); await observer(B);
   assert.deepStrictEqual(await cases(B), await cases(A).catch(() => null) || await cases(B), "(grille lue)");
   await jouerTout(B, 0); await B.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
-  assert.ok((await B.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).includes("0 erreur"), "carte : résultat de Tom");
+  assert.ok((await B.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).includes("0 erreur"), "carte : résultat de Tom");
   const lignes = await B.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].map(l => l.querySelector(".pn").textContent + "|" + l.querySelector(".r").textContent));
   assert.deepStrictEqual(lignes, ["Tom|1", "Lea|2"], "classement : le moins d'erreurs devant");
   assert.ok(await B.$(".classement .cl-l.moi"), "ma ligne surlignée");
@@ -99,12 +99,12 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
 
   const info = p => p.evaluate(() => ({ e: REMOMY_TEST.partie.s.erreurs, t: REMOMY_TEST.partie.s.seriesTrouvees, chrono: document.querySelector(".jeu-chrono").textContent }));
   const rater = async p => { const c = await cases(p); const par = {}; c.forEach((x, i) => (par[x] = par[x] || []).push(i)); const L = Object.values(par); await clic(p, L[0][0]); await clic(p, L[1][0]); await sleep(400); return L; };
-  const ouvrirJour = async p => { await p.waitForSelector(".carte-menu.jour"); await sleep(1200); await cliquerCarteMenu(p, "Mémoire du jour"); };
+  const ouvrirJour = async p => { await p.waitForSelector(".carte-menu.mdj"); await sleep(1200); await cliquerCarteMenu(p, "Mémoire du jour"); };
 
   // 6. Max recharge la page pendant la partie : il la reprend là où elle en était (ni mémorisation rejouée, ni erreur perdue)
   await observer(cA); await rater(cA); await cA.reload({ waitUntil: "load" }); await sleep(1500);
-  await cA.waitForSelector(".carte-menu.jour"); await sleep(800);
-  assert.ok((await cA.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).toLowerCase().includes("en cours"), "carte : partie en cours");
+  await cA.waitForSelector(".carte-menu.mdj"); await sleep(800);
+  assert.ok((await cA.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).toLowerCase().includes("en cours"), "carte : partie en cours");
   await ouvrirJour(cA); await cA.waitForSelector(".jeu-grille"); await sleep(600);
   assert.ok(!(await texte(cA)).includes("Mémorise"), "la mémorisation ne se rejoue pas");
   assert.strictEqual((await info(cA)).e, 1, "l'erreur déjà faite est gardée");
@@ -112,7 +112,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await cA.evaluate(() => [...document.querySelectorAll(".jeu-abandon button")][0].click()); await sleep(300);
   await cA.evaluate(() => [...document.querySelectorAll("button")].find(x => x.offsetParent && x.textContent.trim() === "Abandonner" && !x.closest(".jeu-abandon")).click());
   await cA.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
-  assert.ok((await cA.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).toLowerCase().includes("abandonn"), "carte : partie abandonnée");
+  assert.ok((await cA.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).toLowerCase().includes("abandonn"), "carte : partie abandonnée");
   assert.ok(/Max[\s\S]*abandonné/.test(await texte(cA)), "abandon visible dans le classement");
   const apres = JSON.stringify(await etat());
   assert.ok(/"e":0,"t":0,"n":"MAX","a":1/.test(apres), "abandon écrit sans erreur : e 0, a 1 : " + apres.slice(-300));
@@ -123,11 +123,11 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await observer(cB); await rater(cB);
   await cB.evaluate(() => document.querySelector(".retour-pill").click());
   await cB.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(400);
-  assert.ok((await cB.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).toLowerCase().includes("en cours"), "Eva : partie en cours");
+  assert.ok((await cB.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).toLowerCase().includes("en cours"), "Eva : partie en cours");
   await cliquerCarteMenu(cB, "Mémoire du jour"); await cB.waitForSelector(".jeu-grille"); await sleep(600);
   assert.strictEqual((await info(cB)).e, 1, "Eva retrouve son erreur");
   await jouerTout(cB, 0); await cB.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
-  assert.ok((await cB.evaluate(() => document.querySelector(".carte-menu.jour .s").textContent)).includes("Fait : 1 erreur"), "Eva : terminée avec 1 erreur (la reprise ne coûte rien)");
+  assert.ok((await cB.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).includes("Fait : 1 erreur"), "Eva : terminée avec 1 erreur (la reprise ne coûte rien)");
 
   // 7b. anti-triche : sans connexion, aucune carte ne se retourne ; au retour du réseau, tout repart
   const I = await joueur("Ivo"); await cliquerCarteMenu(I, "Mémoire du jour"); await I.waitForSelector(".jeu-grille"); await observer(I);
