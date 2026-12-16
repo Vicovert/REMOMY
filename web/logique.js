@@ -128,8 +128,13 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
      deux au plus en même temps. Score = erreurs puis temps. Classement de la semaine (comme le mot du jour de SMOUT) : 1) jours terminés (la série),
      2) erreurs moyennes, 3) temps moyen. Un jour manqué ou abandonné n'ajoute ni erreur ni jour. */
   function defiDuJour(graine) {
-    const hasard = aleatoire(graine), cases = tirer(2, 4, 4, hasard), ordre = cases.map((_, i) => i);
-    for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
+    const hasard = aleatoire(graine), cases = tirer(2, 4, 4, hasard); let ordre;
+    // deux cartes montrées en même temps ne sont jamais de la même couleur : on re-mélange (même graine, donc même résultat pour tous) jusqu'à ce que ce soit le cas
+    for (let essai = 0; essai < 1000; essai++) {
+      ordre = cases.map((_, i) => i);
+      for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
+      if (ordre.every((o, k) => !k || cases[o] !== cases[ordre[k - 1]])) break;
+    }
     return { n: 2, colonnes: 4, lignes: 4, cases, ordre };
   }
   // cartes visibles à l'étape k de la mémorisation : la carte k et la précédente (la 1re se cache quand la 3e se montre) ; après la dernière, plus rien

@@ -75,3 +75,9 @@
 .mini-suite { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 280px; }
 .mini-suite i { width: 20px; height: 20px; border-radius: 5px; display: block; background: var(--succes); }
 .mini-suite i.x { background: var(--danger); }
+
+/* Mémoire du jour : message hors connexion et bouton « Abandonner » sous la grille */
+.jeu-msg { margin: 8px 20px 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
+.jeu-msg.cache { display: none; }
+.jeu-abandon { display: flex; justify-content: center; padding: 0 16px 14px; }
+.jeu-abandon .btn { border: 1.5px solid var(--texte2); color: var(--texte); background: transparent; }

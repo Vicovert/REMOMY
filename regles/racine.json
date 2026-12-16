@@ -115,5 +115,30 @@
         ".validate": false
       }
     }
+  },
+  "encours": {
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !root.child('remomy').child('jour').child(newData.child('d').val()).child($uid).exists())",
+      ".validate": "newData.hasChildren(['d', 'k', 'c', 'e', 'i'])",
+      "d": {
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+      },
+      "k": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40"
+      },
+      "c": {
+        ".validate": "newData.isString() && newData.val().length <= 400"
+      },
+      "e": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000"
+      },
+      "i": {
+        ".validate": "newData.isString() && newData.val().length <= 40"
+      },
+      "$autre": {
+        ".validate": false
+      }
+    }
   }
 }

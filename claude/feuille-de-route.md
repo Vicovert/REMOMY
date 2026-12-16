@@ -2,6 +2,16 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 1.20 — 16/12/2026
+- Carte « Mémoire du jour » en bleu clair comme le mot du jour de SMOUT.
+- Mémoire du jour, fiabilité (demandée par Victor après comparaison avec le mot du jour de SMOUT) :
+  - deux cartes montrées en même temps ne sont jamais de la même couleur ;
+  - quitter ou recharger : la partie est reprise là où elle en était (cartes retournées, erreurs, temps ; mémorisation non rejouée), « Abandonner » encadré avec confirmation sous la grille ;
+  - anti-triche : une carte ne se retourne qu'après l'accord du serveur (hors connexion : message, rien ne se retourne) ;
+  - résultat non envoyé (réseau coupé à la fin) gardé puis renvoyé au retour du réseau ; minuit : compte à rebours de la carte et nouveau jour sur l'accueil ;
+  - deux appareils ou onglets : la partie reprise ailleurs arrête la première (`/remomy/encours/<uid>`) ;
+  - bouton « Partager » retiré (comme SMOUT 11.22).
+
 ## 1.19 — 16/12/2026
 - **Mémoire du jour** (carte sous Solo et Multijoueur) : même grille Duo 4×4 pour tous (tirée de la date), cartes montrées une à une (2 au plus, 1,2 s chacune), puis on retrouve les paires ; score = erreurs puis temps ; une partie par jour, avec un compte ; quitter ou recharger en cours = abandon (aucune erreur ajoutée, jour non compté dans la série) ; partage sans révéler la grille, rappel par notification. Pas de page dédiée : résultat dans la carte et une fenêtre.
 - **Classement de la semaine sur l'accueil**, façon SMOUT : 1) jours terminés (la série), 2) erreurs moyennes, 3) temps moyen ; pastilles 🔥 série et 🏆 semaines gagnées, colonne et bloc « Semaine dernière », flamme sur l'avatar. Données : `/remomy/jour`, `/remomy/series`, `/remomy/podiums`.

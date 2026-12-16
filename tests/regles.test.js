@@ -92,3 +92,15 @@ test("podiums : écrits une seule fois par semaine, format imposé, lecture par 
   assert.ok(!ok(b, "A", "remomy/podiums/2026-12-14", { nb: 1, p1: { uid: "A", n: "Léa", j: 8, e: 0, t: 1 } }), "au plus 7 jours");
   assert.ok(b.peutLire("B", ["remomy", "podiums"]) && !b.peutLire(null, ["remomy", "podiums"]));
 });
+
+test("partie du jour en cours : lue et écrite par son joueur seulement, plus écrite une fois le résultat enregistré", () => {
+  const b = base(), E = { d: "2026-12-16", k: 17, c: "3,5,3", e: 12000, i: "ab12" };
+  assert.ok(ok(b, "A", "remomy/encours/A", E));
+  assert.ok(!ok(b, "B", "remomy/encours/A", E), "pas celle d'un autre");
+  assert.ok(!b.peutLire("B", ["remomy", "encours", "A"]) && b.peutLire("A", ["remomy", "encours", "A"]));
+  assert.ok(!ok(b, "A", "remomy/encours/A", { ...E, x: 1 }), "champ inconnu");
+  assert.ok(!ok(b, "A", "remomy/encours/A", { ...E, d: "hier" }), "date invalide");
+  assert.ok(ok(b, "A", "remomy/jour/2026-12-16/A", { e: 2, t: 50, n: "A" }));
+  assert.ok(!ok(b, "A", "remomy/encours/A", E), "résultat déjà écrit : plus de partie en cours");
+  assert.ok(ok(b, "A", "remomy/encours/A", null), "mais on peut l'effacer");
+});

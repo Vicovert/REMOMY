@@ -224,3 +224,11 @@ test("podium de la semaine, coupes et série en cours", () => {
   assert.strictEqual(R.serieEnCours({ n: 4, d: "2026-12-10" }, "2026-12-16", "2026-12-15"), 0);
   assert.strictEqual(R.serieEnCours(null, "2026-12-16", "2026-12-15"), 0);
 });
+
+test("Mémoire du jour : deux cartes montrées en même temps ne sont jamais de la même couleur", () => {
+  for (let g = 1; g <= 400; g++) {
+    const d = R.defiDuJour(g * 7919);
+    assert.deepStrictEqual([...d.ordre].sort((a, b) => a - b), d.cases.map((_, i) => i), "toutes les cartes, une fois");
+    for (let k = 1; k < d.ordre.length; k++) assert.notStrictEqual(d.cases[d.ordre[k]], d.cases[d.ordre[k - 1]], `graine ${g}, étape ${k}`);
+  }
+});
