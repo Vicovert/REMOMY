@@ -251,7 +251,7 @@
       entrees: [{ titre: "Solo", sousTitre: "Seul face à ta mémoire", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" },
         { titre: "Mémoire du jour", sousTitre: "Même grille pour tous, une par jour", action: lancerJour, classe: ".jour" }],
-      statistiques, multi: Remomy.multi,
+      statistiques, multi: Remomy.multi, accueilBas: () => classementJour(jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
       notifications: { rappel: { nom: "Mémoire du jour", alerte: "la Mémoire du jour" }, ouvrir: page => { if (page === "jour") lancerJour(); } } });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
     if (direct) Remomy.ecranPartie({ n: +(q.get("n") || 2), colonnes: +q.get("c"), lignes: +(q.get("l") || 4), animation: q.get("anim") !== "0",

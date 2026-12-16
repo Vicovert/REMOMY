@@ -71,6 +71,10 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   const m = brut.match(/"remomy":\{[^]*?"jour":\{"(\d{4}-\d{2}-\d{2})":\{"([^"]+)":\{"e":1,"t":([0-9.]+),"n":"LEA"\}/);
   assert.ok(m, "résultat écrit sur le serveur : " + brut.slice(0, 400));
 
+  // classement de la semaine aussi sur la page principale
+  await A.evaluate(() => Socle.accueil()); await A.waitForSelector(".centre .accueil-bas .classement .cl-l"); await sleep(300);
+  assert.ok(/LEA|Lea/i.test(await A.evaluate(() => document.querySelector(".accueil-bas .classement").innerText)), "classement sur l'accueil");
+
   // 3. rechargement : déjà joué, pas de nouvelle partie
   await A.reload({ waitUntil: "load" }); await sleep(1500);
   await cliquerCarteMenu(A, "Mémoire du jour"); await attendreTexte(A, "Terminé en 1 erreur");
