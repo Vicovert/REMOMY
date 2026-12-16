@@ -50,10 +50,10 @@ const PAGES = [
   ["accueil", () => Socle.accueil()], ["menu solo", () => Remomy.menuSolo()], ["paramètres", () => Remomy.parametres()],
   ["jeu en cours", () => { localStorage.remomy_config = JSON.stringify({ n: 2, grille: [4, 4], animation: false }); Remomy.lancerPartie(); document.querySelector('.carte[data-i="0"]').click(); }],
   ["résultats", () => Remomy.resultats({ tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" })],
-  ["mémoire du jour", () => { Remomy.ecranJour("2026-12-16", { e: 2, t: 58, suite: "oxooxoooooo" });
-    document.querySelector(".page-jour-fini").after(Socle.classement({ titre: "Classement de la semaine", colonnes: ["Erreurs", "Temps moy."], note: "Un jour manqué compte 8 erreurs.",
+  ["mémoire du jour (résumé)", () => { Remomy.resumeJour(Socle.Jour.aujourdhui(), { e: 2, t: 58, suite: "oxooxoooooo" }); }],
+  ["accueil avec classement", () => { Socle.jeu.accueilBas = () => Socle.classement({ titre: "Classement de la semaine", colonnes: ["Erreurs", "Temps moy."], note: "Un jour manqué compte 8 erreurs.",
       lignes: [{ rang: 1, pseudo: "Léa", det: "Aujourd'hui : 0 erreur", cellules: [{ texte: "0", ton: "ok" }, { texte: "0:52", ton: "temps" }] }, { rang: 2, pseudo: "Victor", moi: true, det: "Aujourd'hui : 2 erreurs", cellules: [{ texte: "2", ton: "pas" }, { texte: "0:58", ton: "temps" }] },
-        { rang: 3, pseudo: "Sam", det: "Aujourd'hui : abandonné", cellules: [{ texte: "20", ton: "rate" }, { texte: "0:00", ton: "temps" }] }] })); }],
+        { rang: 3, pseudo: "Sam", det: "Aujourd'hui : abandonné", cellules: [{ texte: "20", ton: "rate" }, { texte: "0:00", ton: "temps" }] }] }); Socle.accueil(); }],
   ["statistiques", () => { localStorage.remomy_stats = JSON.stringify({ parties: [{ tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" }, Object.assign({}, { tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" }, { n: 3, colonnes: 3, lignes: 4, tempsMs: 61000 })] }); Remomy.ecranStats(); }],
   ["réglages", () => Socle.reglages()],
   ["multijoueur", () => Socle.Salons.accueil()],

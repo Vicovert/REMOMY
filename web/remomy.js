@@ -67,56 +67,63 @@
   const resultatJour = async d => { const r = await Socle.FB.req("GET", `/remomy/jour/${d}/${Socle.FB.uid}`); return r.ok ? { ok: true, r: r.data } : { ok: false }; };
   const ecrireJour = (d, e, t) => Socle.FB.ok("PUT", `/remomy/jour/${d}/${Socle.FB.uid}`, { e, t: Math.round(t * 10) / 10, n: Socle.pseudo().slice(0, 40) });
 
+  // résultat du jour gardé dans la config (synchronisée avec le compte) : { d, e, t, suite?, ab? }
+  const resultatLocal = () => { const r = cfg.lire().jour_resultat; return r && r.d === jourAuj() ? r : null; };
+  const garderResultat = (d, r) => { noterJour(d); cfg.maj({ jour_resultat: { d, e: r.e, t: r.t, ...(r.suite ? { suite: r.suite } : {}), ...(r.ab ? { ab: true } : {}) }, jour_commence: null }); };
+  // texte de la carte de l'accueil
+  const sousTitreJour = () => {
+    const r = resultatLocal(); if (!r) return "Même grille pour tous, une par jour";
+    return `${r.ab ? "Abandonnée" : `Fait : ${r.e} erreur${r.e > 1 ? "s" : ""}`} · prochaine grille dans ${Socle.Jour.avantDemain()}`;
+  };
+
   async function lancerJour() {
     if (!Socle.Compte.email()) {
       if (await dialogue("Mémoire du jour", "La Mémoire du jour se joue avec un compte : ton résultat compte dans le classement de la semaine et te suit sur tous tes appareils.", [["Annuler", false, "discret"], ["Se connecter", true]]))
         Socle.ouvrirCompte(() => (Socle.Compte.email() ? lancerJour() : Socle.accueil()));
       return;
     }
-    const d = jourAuj(), lu = await resultatJour(d);
+    const d = jourAuj();
+    if (resultatLocal()) return resumeJour(d, resultatLocal());
+    const lu = await resultatJour(d);
     if (!lu.ok) { await dialogue("Mémoire du jour", "Connexion au serveur impossible : vérifie ta connexion internet.", [["OK", true]]); return; }
-    if (lu.r) { noterJour(d); return ecranJour(d, lu.r); }
+    if (lu.r) { const r = { e: lu.r.e, t: lu.r.t, ...(lu.r.t === 0 && lu.r.e >= FORFAIT_ERREURS ? { ab: true } : {}) }; garderResultat(d, r); Socle.accueil(); return resumeJour(d, r); }
     // commencée puis quittée ou rechargée : perdue (on a vu la grille)
-    if (cfg.lire().jour_commence === d) { await ecrireJour(d, FORFAIT_ERREURS, 0); noterJour(d); return ecranJour(d, { e: FORFAIT_ERREURS, t: 0, ab: true }); }
+    if (cfg.lire().jour_commence === d) { await ecrireJour(d, FORFAIT_ERREURS, 0); garderResultat(d, { e: FORFAIT_ERREURS, t: 0, ab: true }); return Socle.accueil(); }
     cfg.maj({ jour_commence: d });
     const defi = Remomy.defiDuJour(Socle.Jour.graine(d));
     Remomy.ecranPartie({ n: defi.n, colonnes: defi.colonnes, lignes: defi.lignes, animation: false, cases: defi.cases, jour: { ordre: defi.ordre, rythmeMs: RYTHME_MS },
       surFin: async r => {
         document.body.setAttribute("data-fin", JSON.stringify(r));
-        const t = r.tempsMs / 1000; await ecrireJour(d, r.erreurs, t); noterJour(d); cfg.maj({ jour_commence: null });
+        const t = r.tempsMs / 1000; await ecrireJour(d, r.erreurs, t); garderResultat(d, { e: r.erreurs, t, suite: r.suite });
         if (Socle.Notifs) Socle.Notifs.publierJoue(d, Socle.Jour.serie(lireJours(), d));
-        ecranJour(d, { e: r.erreurs, t, suite: r.suite });
+        Socle.accueil();   // le classement de la semaine est sous les cartes de l'accueil
       },
-      surQuitter: async () => { await ecrireJour(d, FORFAIT_ERREURS, 0); noterJour(d); cfg.maj({ jour_commence: null }); ecranJour(d, { e: FORFAIT_ERREURS, t: 0, ab: true }); } });
+      surQuitter: async () => { await ecrireJour(d, FORFAIT_ERREURS, 0); garderResultat(d, { e: FORFAIT_ERREURS, t: 0, ab: true }); Socle.accueil(); } });
   }
 
   // texte à partager : un carré par tour (vert = série trouvée, rouge = tour raté), sans révéler la grille
   const texteDePartage = (d, r) => `RÉMOMY · Mémoire du jour ${d.slice(8)}/${d.slice(5, 7)}\n${r.suite ? [...r.suite].map(c => c === "o" ? "🟩" : "🟥").join("") + "\n" : ""}${r.e} erreur${r.e > 1 ? "s" : ""} · ${mmss(Math.round(r.t))}\nhttps://vicovert.github.io/REMOMY/`;
 
-  function ecranJour(d, r) {
-    const serie = Socle.Jour.serie(lireJours(), d), ab = !!r.ab || (r.t === 0 && r.e >= FORFAIT_ERREURS);
-    const msg = h("div.t2.msg-copie", { style: { minHeight: "18px" } });
-    const compte = h("b"), prochain = h("div.t2.prochain", {}, "Prochaine grille dans ", compte);
-    const majCompte = () => {
-      if (jourAuj() !== d) { clearInterval(minuteur); prochain.replaceChildren(bouton("Jouer la nouvelle grille", lancerJour, { largeur: 240 })); return; }
-      compte.textContent = Socle.Jour.avantDemain();
-    };
-    let minuteur = null; majCompte();
+  // résumé du jour en fenêtre (comme le résumé d'une partie) : résultat, série, partage
+  function resumeJour(d, r) {
+    const serie = Socle.Jour.serie(lireJours(), d), ab = !!r.ab;
+    const msg = h("div.t2", { style: { minHeight: "18px" } });
     const partager = async () => {
       const t = texteDePartage(d, r);
       try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
       try { await navigator.clipboard.writeText(t); msg.textContent = "Résultat copié !"; } catch (e) { msg.textContent = "Copie impossible sur cet appareil."; }
     };
-    const carte = h("div.rg-carte.jour-fini", {},
-      h("div.gras", { style: { fontSize: "19px" } }, ab ? "Partie abandonnée" : r.e === 0 ? "Sans aucune erreur !" : `Terminé en ${r.e} erreur${r.e > 1 ? "s" : ""}`),
+    let o;
+    const corps = [h("div.caps", {}, `Mémoire du jour · ${dateLongue(d)}`),
+      h("div.titre", { style: { fontSize: "26px" } }, ab ? "Partie abandonnée" : r.e === 0 ? "Sans aucune erreur !" : `Terminé en ${r.e} erreur${r.e > 1 ? "s" : ""}`),
       r.suite ? h("div.mini-suite", {}, ...[...r.suite].map(c => h("i" + (c === "x" ? ".x" : ""), {}))) : null,
-      h("div.stats", {}, ...(ab ? [] : [stat("Temps", temps(r.t * 1000), 26)]), stat("Erreurs", r.e, 26), stat("Série", `🔥 ${serie}`, 26)),
-      prochain, ab ? null : bouton("Partager mon résultat", partager, { largeur: 240 }), msg);
-    const place = h("div.centre", { style: { padding: "0 0 30px" } });
-    ecran(entete("", Socle.accueil), h("div.rg.page-jour-fini", {}, h("div.rg-titre", {}, "Mémoire du jour"), h("div.t2", { style: { margin: "0 4px 10px" } }, dateLongue(d)), carte), place);
-    minuteur = setInterval(majCompte, 20000); Socle.dom.ajouterNettoyage(() => clearInterval(minuteur));
-    classementJour(d).then(b => { if (place.isConnected) place.append(b); });
+      h("div.stats", { style: { gap: "22px", justifyContent: "center" } }, ...(ab ? [] : [stat("Temps", temps(r.t * 1000), 22)]), stat("Erreurs", r.e, 22), stat("Série", `🔥 ${serie}`, 22)),
+      h("div.t2", {}, "Prochaine grille dans ", h("b", {}, Socle.Jour.avantDemain())),
+      ab ? null : bouton("Partager mon résultat", partager, { largeur: 240 }), msg,
+      bouton("Fermer", () => o.remove(), { variante: "discret", largeur: 140 })];
+    o = superposition(h("div.resume-partie", {}, ...corps.filter(Boolean)), Math.min(460, window.innerWidth - 24)); o.classList.add("voile-resume"); o.onclick = e => { if (e.target === o) o.remove(); }; o.montrer();
   }
+  Remomy.resumeJour = resumeJour;
 
   // classement de la semaine : erreurs cumulées (un jour manqué = 8 erreurs), puis temps moyen
   async function classementJour(d) {
@@ -129,7 +136,6 @@
       lignes: l.map(x => ({ rang: x.rang, pseudo: x.pseudo || "?", moi: x.uid === Socle.FB.uid, det: `Aujourd'hui : ${aujourdhui(x.aujourdhui)}`,
         cellules: [{ texte: String(x.erreurs), ton: x.erreurs === 0 ? "ok" : "pas" }, { texte: mmss(Math.round(x.tempsMoyen)), ton: "temps" }] })) });
   }
-  Socle.nommerEcran(ecranJour, "Mémoire du jour");
 
   /* ---- paramètres : mode (Duo / Trio / Quatro), grille, animation de début */
   function parametres() {
@@ -250,7 +256,7 @@
     Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, slogan: "Retrouvez les paires.", lettresTheme: ["R", "É", "M", "O", "Y"], apercuTheme, synchro: ["remomy_stats"],
       entrees: [{ titre: "Solo", sousTitre: "Seul face à ta mémoire", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" },
-        { titre: "Mémoire du jour", sousTitre: "Même grille pour tous, une par jour", action: lancerJour, classe: ".jour" }],
+        { titre: "Mémoire du jour", sousTitre: sousTitreJour, action: lancerJour, classe: ".jour" }],
       statistiques, multi: Remomy.multi, accueilBas: () => classementJour(jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
       notifications: { rappel: { nom: "Mémoire du jour", alerte: "la Mémoire du jour" }, ouvrir: page => { if (page === "jour") lancerJour(); } } });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
@@ -258,5 +264,5 @@
       surFin: r => document.body.setAttribute("data-fin", JSON.stringify(r)), surQuitter: menuSolo });
     if (!direct) setTimeout(verifierVersion, 1500);
   };
-  Remomy.menuSolo = menuSolo; Remomy.parametres = parametres; Remomy.resultats = resultats; Remomy.ecranStats = statistiques; Remomy.lancerPartie = lancerPartie; Remomy.lancerJour = lancerJour; Remomy.ecranJour = ecranJour;
+  Remomy.menuSolo = menuSolo; Remomy.parametres = parametres; Remomy.resultats = resultats; Remomy.ecranStats = statistiques; Remomy.lancerPartie = lancerPartie; Remomy.lancerJour = lancerJour;
 })();
