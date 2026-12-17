@@ -1,0 +1,30 @@
+name: Débloquer la Mémoire du jour
+on:
+  workflow_dispatch:
+    inputs:
+      pseudo:
+        description: "Pseudo du joueur (tel qu'affiché dans le jeu)"
+        required: true
+      simulation:
+        description: "Simulation : afficher ce qui serait fait, sans rien écrire"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  debloquer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install google-auth requests
+      - name: Débloquer
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          PSEUDO: ${{ inputs.pseudo }}
+          SIMULATION: ${{ inputs.simulation }}
+        run: |
+          args=(debloquer "$PSEUDO")
+          if [ "$SIMULATION" = "true" ]; then args+=(--simulation); fi
+          python outils/jour_admin.py "${args[@]}"

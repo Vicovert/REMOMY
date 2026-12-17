@@ -91,6 +91,17 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   const lignes = await B.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].map(l => l.querySelector(".pn").textContent + "|" + l.querySelector(".r").textContent));
   assert.deepStrictEqual(lignes, ["Tom|1", "Lea|2"], "classement : le moins d'erreurs devant");
   assert.ok(await B.$(".classement .cl-l.moi"), "ma ligne surlignée");
+  // fiche joueur : toucher ma ligne (ma grille du jour, séries), puis celle d'un autre joueur (pas ami : pas de grille, bouton Ajouter en ami)
+  await B.evaluate(() => document.querySelector(".classement .cl-l.moi").click()); await B.waitForSelector(".fiche-joueur .fiche"); await sleep(400);
+  let fiche = await B.evaluate(() => document.querySelector(".fiche-joueur").innerText);
+  assert.ok(/Ta grille du jour/i.test(fiche) && /Jours terminés/i.test(fiche) && /Meilleure série/i.test(fiche) && /Podium/i.test(fiche), "ma fiche : " + fiche);
+  assert.ok(await B.$(".fiche-joueur .mini-suite i"), "ma grille : un carré par tour");
+  await B.evaluate(() => [...document.querySelectorAll(".fiche-joueur button")].find(x => x.textContent.trim() === "Fermer").click()); await sleep(200);
+  await B.evaluate(() => [...document.querySelectorAll(".classement .cl-l")].find(l => !l.classList.contains("moi")).click()); await B.waitForSelector(".fiche-joueur .fiche"); await sleep(400);
+  fiche = await B.evaluate(() => document.querySelector(".fiche-joueur").innerText);
+  assert.ok(/Lea/i.test(fiche) && !/Sa grille du jour/i.test(fiche) && /Ajouter en ami/i.test(fiche), "fiche d'un joueur qui n'est pas ami : " + fiche);
+  await B.evaluate(() => [...document.querySelectorAll(".fiche-joueur button")].find(x => x.textContent.trim() === "Fermer").click()); await sleep(200);
+  assert.ok(/"grilles"/.test(JSON.stringify(await etat())) && /"j":1/.test(JSON.stringify(await etat())), "grille et série (jours terminés) écrites");
 
   // 5. Même grille pour tous
   const cA = await (async () => { const P = await joueur("Max"); await cliquerCarteMenu(P, "Mémoire du jour"); await P.waitForSelector(".jeu-grille"); const x = await cases(P); P.cases = x; return P; })();
@@ -153,6 +164,12 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await J.evaluate(() => { Socle.FB.ok = window.__ok; window.dispatchEvent(new Event("online")); }); await sleep(2000);
   assert.ok(await J.evaluate(() => !Socle.configJeu("remomy").lire().jour_resultat.att), "résultat renvoyé");
   assert.ok(/"n":"JOE"/.test(JSON.stringify(await etat())), "résultat de Joe sur le serveur");
+
+  // statistiques : groupe « Mémoire du jour » (parties, série, erreurs, temps) et total
+  await B.evaluate(() => Socle.accueil()); await sleep(400); await B.evaluate(() => document.querySelector('[aria-label="Statistiques"]').click()); await sleep(600);
+  const st = await B.evaluate(() => document.body.innerText);
+  assert.ok(/Mémoire du jour/i.test(st) && /Jours sans erreur/i.test(st) && /Meilleur temps/i.test(st) && /Mémoire du jour \d+/.test(st), "statistiques du jour : " + st.slice(0, 400));
+  await B.evaluate(() => Socle.accueil()); await sleep(300);
 
   // 8. le serveur refuse une deuxième écriture du même jour
   const uidA = await A.evaluate(() => Socle.FB.uid), jourA = m[1];

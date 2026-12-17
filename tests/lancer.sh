@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 G="${1:-tout}"
 CHROME="${CHROME:-/usr/bin/google-chrome}"; export CHROME
 if [ "$G" = "tout" ] || [ "$G" = "logique" ]; then
-  node --test tests/*.test.js; python3 tests/test_fusion_regles.py
+  node --test tests/*.test.js; python3 tests/test_fusion_regles.py; python3 tests/test_jour_admin.py
   python3 outils/regles.py ${SOCLE_DIR:+--socle "$SOCLE_DIR"} --verifier
 fi
 if [ "$G" = "tout" ] || [ "$G" = "web" ] || [ "$G" = "themes" ]; then

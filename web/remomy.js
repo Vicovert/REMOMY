@@ -63,7 +63,12 @@
   const jourAuj = () => Socle.Jour.aujourdhui();
   const dateLongue = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
   const lireJours = () => { const j = cfg.lire().jours; return Array.isArray(j) ? j.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) : []; };
+  // plus longue suite de jours consécutifs parmi les dates données
+  const meilleureSerieJour = dates => { const l = [...new Set(dates)].sort(); let m = 0, n = 0, prec = null; for (const d of l) { n = prec && Socle.Jour.decaler(prec, 1) === d ? n + 1 : 1; m = Math.max(m, n); prec = d; } return m; };
   const noterJour = d => cfg.maj({ jours: [...new Set([...lireJours(), d])].sort().slice(-90) });
+  // historique des parties du jour (statistiques, synchronisé avec le compte) : { "AAAA-MM-JJ": [erreurs, secondes, 1 si abandonnée] }, les 400 derniers jours
+  const lireHist = () => { const h = cfg.lire().jour_hist; return h && typeof h === "object" && !Array.isArray(h) ? h : {}; };
+  const noterHist = (d, r) => { const h = { ...lireHist(), [d]: [r.e, r.t, ...(r.ab ? [1] : [])] }, cles = Object.keys(h).sort().slice(-400); cfg.maj({ jour_hist: Object.fromEntries(cles.map(k => [k, h[k]])) }); };
   const resultatJour = async d => { const r = await Socle.FB.req("GET", `/remomy/jour/${d}/${Socle.FB.uid}`); return r.ok ? { ok: true, r: r.data } : { ok: false }; };
   const ecrireJour = (d, e, t, ab = false) => Socle.FB.ok("PUT", `/remomy/jour/${d}/${Socle.FB.uid}`, { e, t: Math.round(t * 10) / 10, n: Socle.pseudo().slice(0, 40), ...(ab ? { a: 1 } : {}) });
 
@@ -76,14 +81,18 @@
 
   // résultat du jour gardé dans la config (synchronisée avec le compte) : { d, e, t, suite?, ab?, att? } ; att = pas encore enregistré sur le serveur (coupure de réseau)
   const resultatLocal = () => { const r = cfg.lire().jour_resultat; return r && r.d === jourAuj() ? r : null; };
-  const garderResultat = (d, r, att = false) => { if (!r.ab) noterJour(d); cfg.maj({ jour_resultat: { d, e: r.e, t: r.t, ...(r.suite ? { suite: r.suite } : {}), ...(r.ab ? { ab: true } : {}), ...(att ? { att: true } : {}) } }); };
+  const garderResultat = (d, r, att = false) => { if (!r.ab) noterJour(d); noterHist(d, r); cfg.maj({ jour_resultat: { d, e: r.e, t: r.t, ...(r.suite ? { suite: r.suite } : {}), ...(r.ab ? { ab: true } : {}), ...(att ? { att: true } : {}) } }); };
+  // série en cours, jours terminés et meilleure série du joueur (/remomy/series/<uid>, lue par les autres : classement, fiche) ; grille du jour (suite des tours, visible des amis qui ont fini)
+  const ecrireSerie = d => { const dates = Object.entries(lireHist()).filter(([, r]) => !r[2]).map(([k]) => k);
+    return Socle.FB.ok("PUT", `/remomy/series/${Socle.FB.uid}`, { n: Socle.Jour.serie(lireJours(), d), d, j: Math.max(dates.length, lireJours().length), m: Math.max(meilleureSerieJour(dates), Socle.Jour.serie(lireJours(), d)) }); };
+  const ecrireGrille = (d, r) => r.suite ? Socle.FB.ok("PUT", `/remomy/grilles/${d}/${Socle.FB.uid}`, { s: String(r.suite).slice(0, 60), e: r.e, t: Math.round(r.t * 10) / 10 }) : Promise.resolve(true);
   // renvoie un résultat resté sans réponse du serveur (réseau coupé à la fin de la partie) : appelé à l'accueil et au retour du réseau
   async function envoyerEnAttente() {
     const r = cfg.lire().jour_resultat; if (!r || !r.att || !Socle.Compte.email() || !Socle.FB.uid) return;
     const lu = await resultatJour(r.d); if (!lu.ok) return;
     if (!lu.r && !(await ecrireJour(r.d, r.e, r.t, !!r.ab))) return;
     const { att, ...reste } = cfg.lire().jour_resultat || r; cfg.maj({ jour_resultat: reste });
-    if (!r.ab) Socle.FB.ok("PUT", `/remomy/series/${Socle.FB.uid}`, { n: Socle.Jour.serie(lireJours(), r.d), d: r.d });
+    if (!r.ab) { await ecrireSerie(r.d); if (r.suite) await ecrireGrille(r.d, r); }
     effacerEncours();
   }
   addEventListener("online", envoyerEnAttente);
@@ -141,7 +150,7 @@
       surFin: async r => {
         quitter(); document.body.setAttribute("data-fin", JSON.stringify(r));
         const t = r.tempsMs / 1000, ok = await ecrireJour(d, r.erreurs, t); garderResultat(d, { e: r.erreurs, t, suite: r.suite }, !ok); cfg.maj({ jour_encours: null });
-        if (ok) { await Socle.FB.ok("PUT", `/remomy/series/${Socle.FB.uid}`, { n: Socle.Jour.serie(lireJours(), d), d }); effacerEncours(); }
+        if (ok) { await ecrireSerie(d); await ecrireGrille(d, { e: r.erreurs, t, suite: r.suite }); effacerEncours(); }
         if (Socle.Notifs) Socle.Notifs.publierJoue(d, Socle.Jour.serie(lireJours(), d));
         Socle.accueil();   // le classement de la semaine est sous les cartes de l'accueil
       },
@@ -165,6 +174,50 @@
   // classement de la semaine (comme le mot du jour de SMOUT) : jours terminés (la série), puis erreurs moyennes, puis temps moyen
   /* série de jours de chacun : /remomy/series/<uid> = { n, d } (écrite à chaque jour terminé) ; podium de chaque semaine : /remomy/podiums/<lundi>
      (écrit une seule fois, par le premier qui ouvre le jeu après la fin de la semaine) ; sert aux coupes 🏆 (semaines gagnées) */
+  /* ---- fiche joueur (même présentation que celle de SMOUT) : ancienneté, jours terminés, podium des semaines, meilleure série, grille du jour d'un ami */
+  const COULEURS_COUPES = ["#E8B730", "#AEB6BF", "#C4793A"];
+  const coupeSvg = (c, t = 17) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width=".8" d="M6 3h12v2h3v2.5c0 2.6-1.9 4.7-4.4 5A6 6 0 0 1 13 15.9V18h3.5v3h-9v-3H11v-2.1a6 6 0 0 1-3.6-3.4C4.9 12.2 3 10.1 3 7.5V5h3V3Zm0 4H5v.5c0 1.4.8 2.6 2 3.1A6 6 0 0 1 6 9V7Zm12 0v2c0 .6-.1 1.1-.2 1.6 1.2-.5 2.2-1.7 2.2-3.1V7h-2Z"/></svg>`;
+  const statPodium = n => h("div.stat", {}, h("div.caps", {}, "Podium"), h("div.podium-coupes", {}, ...[0, 1, 2].map(k => h("div.pc-l", {}, h("span.pc-c", { html: coupeSvg(COULEURS_COUPES[k]) }), h("span.pc-n", {}, String(n[k] || 0))))));
+  const blocGrille = (g, moi) => h("div.bloc-grille-ami", {}, h("div.caps", {}, moi ? "Ta grille du jour" : "Sa grille du jour"),
+    h("div.gras", {}, `${g.e} erreur${g.e > 1 ? "s" : ""} · ${mmss(Math.round(g.t))}`), h("div.mini-suite", {}, ...[...g.s].map(c => h("i" + (c === "x" ? ".x" : ""), {}))));
+  let ficheJeton = 0, ficheOuverte = null;
+  async function ficheJoueur(uid) {
+    if (!uid) return;
+    const mon = ++ficheJeton; if (ficheOuverte) { ficheOuverte.remove(); ficheOuverte = null; }
+    const d = jourAuj(), hier = Socle.Jour.decaler(d, -1), moi = uid === Socle.FB.uid, FBg = c => Socle.FB.get(c).catch(() => null);
+    const [pr, ser, pods, jour] = await Promise.all([FBg(`/socle/profils/${uid}`), FBg(`/remomy/series/${uid}`), FBg("/remomy/podiums"), FBg(`/remomy/jour/${d}/${uid}`)]);
+    if (mon !== ficheJeton) return;
+    const p = pr || {}, nom = Socle.capitaliser(p.pseudo || (jour || {}).n || "?");
+    const depuis = p.cree ? new Date(p.cree).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : null;
+    const msg = h("div.gras", { style: { fontSize: "14px", minHeight: "18px", color: "var(--succes)" } });
+    const [ami, envoyee] = moi || !Socle.Compte.email() ? [false, false] : await Promise.all([FBg(`/socle/amis/${Socle.FB.uid}/${uid}`), FBg(`/socle/amis_demandes/${uid}/${Socle.FB.uid}`)]);
+    if (mon !== ficheJeton) return;
+    const mien = resultatLocal(), fini = !!mien && !mien.ab, places = [0, 0, 0];
+    for (const x of Object.values(pods || {})) [1, 2, 3].forEach((k, i) => { if (x && x["p" + k] && x["p" + k].uid === uid) places[i]++; });
+    let grille = null;
+    if (moi || ami) {
+      const g = moi ? (fini ? { e: mien.e, t: mien.t, s: mien.suite || "" } : null) : fini ? await FBg(`/remomy/grilles/${d}/${uid}`) : null;
+      if (g && g.s) grille = blocGrille(g, moi);
+      else if (moi) grille = h("div.t2.grille-ami-verrou", {}, fini ? "Ta grille apparaîtra dans un instant" : "Tu n'as pas encore terminé la Mémoire du jour");
+      else if (jour && !jour.a && !fini) grille = h("div.t2.grille-ami-verrou", {}, "🔒 Termine la Mémoire du jour pour voir sa grille");
+      else if (jour && !jour.a && fini) grille = h("div.t2.grille-ami-verrou", {}, "Sa grille apparaîtra à sa prochaine connexion");
+    }
+    if (mon !== ficheJeton) return;
+    const serie = Remomy.serieEnCours(ser, d, hier);
+    let o;
+    const btns = [bouton("Fermer", () => { o.remove(); if (ficheOuverte === o) ficheOuverte = null; }, { variante: "discret", largeur: 120 })];
+    if (ami) msg.textContent = "Vous êtes amis ✓"; else if (envoyee) msg.textContent = "Demande d'ami envoyée ✓";
+    else if (!moi && Socle.Compte.email()) { const b = bouton("Ajouter en ami", async () => { const e = await Socle.Amis.demander(uid);
+      msg.style.color = e && !e.startsWith("✓") ? "var(--danger)" : "var(--succes)"; msg.textContent = e ? (e.startsWith("✓") ? e.slice(2) + " ✓" : e) : "Demande envoyée ✓"; b.remove(); }, { largeur: 180 }); btns.push(b); }
+    o = superposition(h("div.fiche", {}, Socle.avatar(nom, 64, 3), h("div.titre", { style: { fontSize: "26px" } }, nom, h("span.flamme.grande" + (serie ? "" : ".zero"), {}, serie ? "🔥 " + serie : "0")),
+      h("div.t2", {}, depuis ? `Joueur depuis ${depuis}` : "Ancienneté inconnue"),
+      h("div.stats2", {}, stat("Jours terminés", String((ser || {}).j || 0), 28), statPodium(places), stat("Meilleure série", String((ser || {}).m || 0), 28)), grille, msg,
+      h("div.ligne", { style: { gap: "10px", justifyContent: "center" } }, ...btns)), 420);
+    o.classList.add("fiche-joueur", "voile-resume"); o.montrer(); ficheOuverte = o;
+    o.addEventListener("click", ev => { if (ev.target === o) { o.remove(); if (ficheOuverte === o) ficheOuverte = null; } });
+  }
+  Remomy.ficheJoueur = ficheJoueur;
+
   async function classementJour(d) {
     envoyerEnAttente();
     const semaine = Socle.Jour.semaine(d).filter(x => x <= d), jours = {}, hier = Socle.Jour.decaler(d, -1);
@@ -186,7 +239,7 @@
       note: Socle.Compte.email() ? "" : "Crée un compte pour apparaître dans le classement.",
       precedent: prev.length ? { titre: "Semaine dernière", podium: prev.slice(0, 3).map((x, k) => `${MED[k]} ${Socle.capitaliser(x.pseudo || "?")}`), moi: moi ? ordinal(moi.rang) : null } : null,
       lignes: l.map(x => { const r = rangPrec[x.uid], s = serieDe(x), c = coupes[x.uid] || 0;
-        return { rang: x.rang, pseudo: x.pseudo || "?", moi: x.uid === Socle.FB.uid, det: `Aujourd'hui : ${aujourdhui(x.aujourdhui)}`, detTon: x.aujourdhui ? (x.aujourdhui.a ? "rate" : x.aujourdhui.e === 0 ? "ok" : undefined) : undefined,
+        return { rang: x.rang, pseudo: x.pseudo || "?", moi: x.uid === Socle.FB.uid, ouvrir: () => ficheJoueur(x.uid), det: `Aujourd'hui : ${aujourdhui(x.aujourdhui)}`, detTon: x.aujourdhui ? (x.aujourdhui.a ? "rate" : x.aujourdhui.e === 0 ? "ok" : undefined) : undefined,
           badges: [{ classe: "flamme" + (s ? "" : ".zero"), texte: s ? "🔥 " + s : "0", titre: "Jours de suite" }, ...(c ? [{ classe: "coupe", texte: "🏆 " + c, titre: "Semaines gagnées" }] : [])],
           cellules: [{ texte: r ? ordinal(r) : "–", medaille: r && r <= 3 ? MED[r - 1] : undefined, brut: true },
             { texte: String(x.jours), ton: "serie" }, { texte: moy(x), ton: !x.jours ? "pas" : x.erreursMoy <= 1.5 ? "ok" : x.erreursMoy <= 3 ? "moyen" : "rate" }, { texte: x.jours ? mmss(Math.round(x.tempsMoyen)) : "–", ton: "temps" }] }; }) });
@@ -251,10 +304,19 @@
     const moy = (l, f) => Math.round(l.reduce((a, p) => a + (+f(p) || 0), 0) / l.length * 10) / 10;
     const ratio = l => { const t = l.reduce((a, p) => a + (+p.tentatives || 0), 0); return t ? Math.round(100 * l.reduce((a, p) => a + (+p.erreurs || 0), 0) / t) : 0; };
     const classees = multi.filter(p => p.joueurs > 1);
+    const jourTous = Object.entries(lireHist()), jourFaits = jourTous.filter(([, r]) => !r[2]), jourAbandons = jourTous.length - jourFaits.length;
     const date = p => new Date(p.date).toLocaleDateString("fr-FR");
     Socle.Stats.page({ retour: Socle.accueil, nomRetour: "Accueil",
       groupes: [
-        { titre: "Total", lignes: [{ nom: "Parties jouées", valeur: n(parties.length), desc: `Solo ${n(solo.length)} · Multijoueur ${n(multi.length)}` }] },
+        { titre: "Total", lignes: [{ nom: "Parties jouées", valeur: n(parties.length + jourFaits.length), desc: `Solo ${n(solo.length)} · Multijoueur ${n(multi.length)} · Mémoire du jour ${n(jourFaits.length)}` }] },
+        jourFaits.length || jourAbandons ? { titre: "Mémoire du jour", lignes: [
+          { icone: "calendrier", nom: "Parties", valeur: n(jourFaits.length), desc: jourAbandons ? `${n(jourAbandons)} abandonnée${jourAbandons > 1 ? "s" : ""}` : undefined },
+          { icone: "couronne", nom: "Meilleure série", valeur: `${n(meilleureSerieJour(jourFaits.map(([d]) => d)))} jour${meilleureSerieJour(jourFaits.map(([d]) => d)) > 1 ? "s" : ""}`, desc: "Jours de suite sans en manquer un" },
+          { nom: "Série en cours", valeur: `${n(Socle.Jour.serie(jourFaits.map(([d]) => d), jourAuj()))} jour${Socle.Jour.serie(jourFaits.map(([d]) => d), jourAuj()) > 1 ? "s" : ""}` },
+          { nom: "Erreurs en moyenne", valeur: jourFaits.length ? String(moy(jourFaits, ([, r]) => r[0])).replace(".", ",") : "–" },
+          { icone: "couronne", nom: "Jours sans erreur", valeur: n(jourFaits.filter(([, r]) => r[0] === 0).length) },
+          { icone: "couronne", nom: "Meilleur temps", valeur: jourFaits.length ? temps(Math.min(...jourFaits.map(([, r]) => r[1])) * 1000) : "–" },
+          { nom: "Temps moyen", valeur: jourFaits.length ? temps(moy(jourFaits, ([, r]) => r[1]) * 1000) : "–" }] } : null,
         ...[...groupes].map(([titre, l]) => ({ titre: `Solo · ${titre}`, lignes: [
           { icone: "calendrier", nom: "Parties", valeur: n(l.length) },
           { icone: "couronne", nom: "Meilleur temps", valeur: temps(Math.min(...l.map(p => p.tempsMs || 0))) },
@@ -312,7 +374,7 @@
       entrees: [{ titre: "Solo", sousTitre: "Seul face à ta mémoire", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" },
         { titre: "Mémoire du jour", sousTitre: sousTitreJour, action: lancerJour, classe: ".mdj" }],
-      statistiques, multi: Remomy.multi, accueilBas: () => classementJour(jourAuj()), serie: () => Socle.Jour.serie(lireJours(), jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
+      statistiques, multi: Remomy.multi, amis: { ouvrir: uid => ficheJoueur(uid) }, accueilBas: () => classementJour(jourAuj()), serie: () => Socle.Jour.serie(lireJours(), jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
       notifications: { rappel: { nom: "Mémoire du jour", alerte: "la Mémoire du jour" }, ouvrir: page => { if (page === "jour") lancerJour(); } } });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
     if (direct) Remomy.ecranPartie({ n: +(q.get("n") || 2), colonnes: +q.get("c"), lignes: +(q.get("l") || 4), animation: q.get("anim") !== "0",

@@ -2,6 +2,13 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.0 — 17/12/2026
+- **Stats « Mémoire du jour »** : groupe dédié (parties, meilleure série, série en cours, erreurs en moyenne, jours sans erreur, meilleur temps, temps moyen) ; le total des parties détaille Solo · Multijoueur · Mémoire du jour.
+- **Fiche joueur** (touche une ligne du classement, un ami ou son propre en-tête) : série, 🏆 podiums de la semaine (coupes or/argent/bronze), statistiques du jour.
+- **Grille d'un ami** : la grille du jour d'un ami se voit une fois qu'on a joué la sienne (`/remomy/grilles/<jour>/<uid>`, lisible par le joueur ou un ami ayant lui-même joué ce jour-là).
+- **Outils d'administration** (workflows « Débloquer la Mémoire du jour » et « Corriger un jour de la Mémoire du jour », `outils/jour_admin.py`, secret `FIREBASE_SA`, mode simulation par défaut) : testés hors ligne sur une fausse base, jamais sur la vraie.
+- Socle 1.18 (chat de salon, fiche depuis l'en-tête, classement ouvrable, `9947ead`). Règles `/remomy` : `series/<uid>` accepte `j` et `m`, nouveau `grilles/`.
+
 ## 1.20 — 16/12/2026
 - Carte « Mémoire du jour » en bleu clair comme le mot du jour de SMOUT.
 - Mémoire du jour, fiabilité (demandée par Victor après comparaison avec le mot du jour de SMOUT) :

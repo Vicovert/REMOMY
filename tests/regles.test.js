@@ -104,3 +104,24 @@ test("partie du jour en cours : lue et écrite par son joueur seulement, plus é
   assert.ok(!ok(b, "A", "remomy/encours/A", E), "résultat déjà écrit : plus de partie en cours");
   assert.ok(ok(b, "A", "remomy/encours/A", null), "mais on peut l'effacer");
 });
+
+test("grille du jour : écrite une fois par son joueur, lue par lui et par ses amis qui ont fini le même jour", () => {
+  const b = base(), G = { s: "xoooxoo", e: 2, t: 55 };
+  b.admin(["socle", "amis", "A", "B"], true); b.admin(["socle", "amis", "B", "A"], true);   // A et B sont amis ; C ne l'est pas
+  assert.ok(ok(b, "A", "remomy/grilles/2026-12-16/A", G));
+  assert.ok(!ok(b, "A", "remomy/grilles/2026-12-16/A", { ...G, e: 0 }), "pas de réécriture");
+  assert.ok(!ok(b, "B", "remomy/grilles/2026-12-16/A", G), "pas celle d'un autre");
+  assert.ok(!ok(b, "A", "remomy/grilles/2026-12-17/A", { ...G, s: "xyz" }), "tours : o ou x seulement");
+  assert.ok(!ok(b, "A", "remomy/grilles/2026-12-17/A", { ...G, z: 1 }), "champ inconnu");
+  assert.ok(b.peutLire("A", ["remomy", "grilles", "2026-12-16", "A"]), "la sienne");
+  assert.ok(!b.peutLire("B", ["remomy", "grilles", "2026-12-16", "A"]), "un ami qui n'a pas fini ne voit pas");
+  assert.ok(ok(b, "B", "remomy/grilles/2026-12-16/B", G));
+  assert.ok(b.peutLire("B", ["remomy", "grilles", "2026-12-16", "A"]), "un ami qui a fini voit");
+  assert.ok(ok(b, "C", "remomy/grilles/2026-12-16/C", G));
+  assert.ok(!b.peutLire("C", ["remomy", "grilles", "2026-12-16", "A"]), "un inconnu, même après avoir fini, ne voit pas");
+});
+test("série du joueur : jours terminés et meilleure série facultatifs", () => {
+  const b = base();
+  assert.ok(ok(b, "A", "remomy/series/A", { n: 3, d: "2026-12-16", j: 12, m: 7 }));
+  assert.ok(!ok(b, "A", "remomy/series/A", { n: 3, d: "2026-12-16", j: -1 }), "négatif");
+});

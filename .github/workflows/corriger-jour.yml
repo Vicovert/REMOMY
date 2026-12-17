@@ -1,0 +1,49 @@
+name: Corriger un jour de la Mémoire du jour
+on:
+  workflow_dispatch:
+    inputs:
+      pseudo:
+        description: "Pseudo du joueur (tel qu'affiché dans le jeu)"
+        required: true
+      date:
+        description: "Jour de la semaine en cours (AAAA-MM-JJ) ou « aujourd'hui »"
+        required: true
+        default: "aujourd'hui"
+      action:
+        description: "Que faire de ce jour"
+        type: choice
+        options: [trouvé, abandon, supprimer]
+        default: trouvé
+      erreurs:
+        description: "Erreurs (si « trouvé »)"
+        default: "0"
+      temps:
+        description: "Temps mm:ss (si « trouvé »)"
+        default: "01:00"
+      simulation:
+        description: "Simulation : afficher ce qui serait fait, sans rien écrire"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  corriger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install google-auth requests
+      - name: Corriger
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          PSEUDO: ${{ inputs.pseudo }}
+          DATE: ${{ inputs.date }}
+          ACTION: ${{ inputs.action }}
+          ERREURS: ${{ inputs.erreurs }}
+          TEMPS: ${{ inputs.temps }}
+          SIMULATION: ${{ inputs.simulation }}
+        run: |
+          args=(corriger "$PSEUDO" "$DATE" "$ACTION" --erreurs "$ERREURS" --temps "$TEMPS")
+          if [ "$SIMULATION" = "true" ]; then args+=(--simulation); fi
+          python outils/jour_admin.py "${args[@]}"
