@@ -42,6 +42,7 @@
 
   /* ---- menu solo : titre en cartes, grand bouton « Jouer », puis Paramètres (comme le menu Solo de SMOUT) */
   function menuSolo() {
+    pageActuelle = "menuSolo";
     const c = Remomy.config();
     const carte = (cls, ico, t, sous, f) => h("button.carte-menu" + cls, { onclick: f }, h("span.ico", { html: svg(ico) }), h("div", {}, h("div.t", {}, t), sous ? h("div.s", {}, sous) : null));
     const titre = h("div.logo-remomy.titre-solo", {}, ...[..."SOLO"].map((ch, i) => { const k = i % 2 ? "mal" : "bien";
@@ -131,10 +132,10 @@
     let etat = { k: 0, coups: [], ecoule: 0 };
     if (en.v && en.v.d === d) etat = { k: en.v.k, coups: en.v.c ? String(en.v.c).split(",").map(Number) : [], ecoule: en.v.e };
     if (!(await ecrireEncours(d, etat))) { await horsLigne(); return; }   // prend la main (un autre appareil en jeu s'arrête)
-    cfg.maj({ jour_encours: d });
+    cfg.maj({ jour_encours: d }); pageActuelle = "jour";
     let dernier = etat, fini = false;
     const defi = Remomy.defiDuJour(Socle.Jour.graine(d));
-    const quitter = () => { fini = true; clearInterval(veille); removeEventListener("pagehide", sortie); document.removeEventListener("visibilitychange", sortie); };
+    const quitter = () => { fini = true; if (pageActuelle === "jour") pageActuelle = null; clearInterval(veille); removeEventListener("pagehide", sortie); document.removeEventListener("visibilitychange", sortie); };
     const sortie = () => { if (!fini) ecrireEncours(d, dernier); };   // en quittant la page : temps et cartes gardés
     addEventListener("pagehide", sortie); document.addEventListener("visibilitychange", sortie);
     // un autre appareil (ou onglet) a repris la partie : celui-ci s'arrête
@@ -218,22 +219,52 @@
   }
   Remomy.ficheJoueur = ficheJoueur;
 
-  async function classementJour(d) {
+  /* Classement de la semaine : dessiné tout de suite depuis la copie gardée sur l'appareil (comme SMOUT : il ne disparaît plus puis ne réapparaît plus
+     au chargement), puis remplacé seulement si les données en ligne ont changé. Copie par jour : pas d'ancienne semaine affichée. */
+  let classementOuvert = null, masqueDepuis = 0;
+  document.addEventListener("visibilitychange", () => {   // retour sur le jeu après plus de 15 s : classement remis à jour (comme SMOUT 11.15)
+    if (document.hidden) { masqueDepuis = Date.now(); return; }
+    if (masqueDepuis && Date.now() - masqueDepuis > 15000 && classementOuvert && classementOuvert.isConnected && !document.querySelector(".voile:not(.cache)")) classementOuvert.maj();
+  });
+  function classementJour(d) {
     envoyerEnAttente();
-    const semaine = Socle.Jour.semaine(d).filter(x => x <= d), jours = {}, hier = Socle.Jour.decaler(d, -1);
-    const prevSem = Socle.Jour.semaine(Socle.Jour.decaler(semaine[0], -7)), prevJours = {};
-    const lire = async (chemin, dest, cle) => { const r = await Socle.FB.req("GET", chemin); if (r.ok && r.data) dest[cle] = r.data; };
+    const dessiner = (...a) => { const e = dessinerClassement(...a); [30, 120, 300].forEach(t => setTimeout(() => e.ajuster && e.ajuster(), t)); requestAnimationFrame(() => e.ajuster && e.ajuster()); return e; };   // cadre de 5 lignes dès que la page est posée
+    const cle = "remomy_cl_" + d, boite = h("div.cl-boite");
+    let cache = null; try { cache = JSON.parse(localStorage.getItem(cle) || "null"); } catch (e) {}
+    try { Object.keys(localStorage).filter(k => k.startsWith("remomy_cl_") && k !== cle).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    if (cache && cache.jours) { boite.append(dessiner(d, cache)); boite.classList.add("cl-cache"); }
+    const maj = async () => {
+      const donnees = await lireClassement(d).catch(() => null);
+      if (!donnees) return;
+      try { localStorage.setItem(cle, JSON.stringify(donnees)); } catch (e) {}
+      if (!cache || JSON.stringify(cache) !== JSON.stringify(donnees)) boite.replaceChildren(dessiner(d, donnees));   // rien ne bouge si rien n'a changé
+      cache = donnees; boite.classList.remove("cl-cache");
+    };
+    boite.maj = maj; classementOuvert = boite; maj();
+    return boite;
+  }
+  async function lireClassement(d) {
+    const semaine = Socle.Jour.semaine(d).filter(x => x <= d), jours = {}, prevJours = {};
+    const prevSem = Socle.Jour.semaine(Socle.Jour.decaler(semaine[0], -7));
+    let echec = false;
+    const lire = async (chemin, dest, cle) => { const r = await Socle.FB.req("GET", chemin); if (!r.ok) echec = true; else if (r.data) dest[cle] = r.data; };
     const series = {}, podiums = {};
     await Promise.all([...semaine.map(x => lire(`/remomy/jour/${x}`, jours, x)), ...prevSem.map(x => lire(`/remomy/jour/${x}`, prevJours, x)),
       lire("/remomy/series", series, "v"), lire("/remomy/podiums", podiums, "v")]);
-    const l = Remomy.classementSemaine(jours, semaine, d), prev = Remomy.classementSemaine(prevJours, prevSem, prevSem[6]);
-    const pod = Remomy.podiumSemaine(prev);
+    if (echec) return null;   // hors ligne : on garde ce qui est affiché
+    const pod = Remomy.podiumSemaine(Remomy.classementSemaine(prevJours, prevSem, prevSem[6]));
     if (pod && Socle.Compte.email() && !(podiums.v || {})[prevSem[0]]) { Socle.FB.ok("PUT", `/remomy/podiums/${prevSem[0]}`, pod); (podiums.v = podiums.v || {})[prevSem[0]] = pod; }
-    const coupes = Remomy.coupes(podiums.v), rangPrec = Object.fromEntries(prev.map(x => [x.uid, x.rang]));
+    return { jours, prevJours, series: series.v || {}, podiums: podiums.v || {} };
+  }
+  function dessinerClassement(d, { jours, prevJours, series, podiums }) {
+    const semaine = Socle.Jour.semaine(d).filter(x => x <= d), hier = Socle.Jour.decaler(d, -1);
+    const prevSem = Socle.Jour.semaine(Socle.Jour.decaler(semaine[0], -7));
+    const l = Remomy.classementSemaine(jours, semaine, d), prev = Remomy.classementSemaine(prevJours, prevSem, prevSem[6]);
+    const coupes = Remomy.coupes(podiums), rangPrec = Object.fromEntries(prev.map(x => [x.uid, x.rang]));
     const MED = ["🥇", "🥈", "🥉"], ordinal = r => (r === 1 ? "1er" : r + "e");
     const aujourdhui = a => a ? (a.a ? "abandonné" : `${a.e} erreur${a.e > 1 ? "s" : ""}`) : "pas joué";
     const moy = x => x.jours ? String(Math.round(x.erreursMoy * 10) / 10).replace(".", ",") : "–";
-    const serieDe = x => Remomy.serieEnCours((series.v || {})[x.uid], d, hier);
+    const serieDe = x => Remomy.serieEnCours(series[x.uid], d, hier);
     const moi = prev.find(x => x.uid === Socle.FB.uid);
     return Socle.classement({ titre: "Classement de la semaine", colonnes: ["Sem. dernière", "Jours", "Erreurs moy.", "Temps moy."], vide: "Personne n'a encore joué cette semaine.",
       note: Socle.Compte.email() ? "" : "Crée un compte pour apparaître dans le classement.",
@@ -247,6 +278,7 @@
 
   /* ---- paramètres : mode (Duo / Trio / Quatro), grille, animation de début */
   function parametres() {
+    pageActuelle = "parametres";
     const c = Remomy.config(), liste = Remomy.GRILLES[c.n].map(([a, b]) => `${a}×${b}`);
     const reglerN = v => { cfg.maj({ n: v }); parametres(); };
     const reglerGrille = txt => { const [a, b] = txt.split("×").map(Number); Remomy.retenirGrille(c.n, [a, b]); };
@@ -261,6 +293,7 @@
 
   /* ---- partie */
   function lancerPartie() {
+    pageActuelle = "menuSolo";
     const c = Remomy.config();
     document.body.removeAttribute("data-fin");
     Remomy.ecranPartie({ n: c.n, colonnes: c.grille[0], lignes: c.grille[1], animation: c.animation,
@@ -270,6 +303,7 @@
 
   /* ---- résultats */
   function resultats(r) {
+    pageActuelle = "menuSolo";
     ecran(entete("", menuSolo), h("div.centre", { style: { flex: 1, justifyContent: "safe center", padding: "0 16px 40px", textAlign: "center" } },
       h("div.t2", { style: { fontSize: "17px" } }, libelle(r.n, r.colonnes, r.lignes)),
       h("div.titre", { style: { fontSize: "min(52px, 10vw)", margin: "6px 0" } }, "Bravo !"),
@@ -298,6 +332,7 @@
   // trous de mémoire pour 100 tentatives, une valeur par partie solo (règle v2 uniquement, toutes tailles confondues)
   const evolution = solo => solo.filter(p => p.v >= 2 && p.tentatives > 0).map(p => ({ t: new Date(p.date).getTime(), v: 100 * p.erreursMemoire / p.tentatives }));
   function statistiques() {
+    pageActuelle = "statistiques";
     const { parties } = Remomy.lireStats(), n = x => Socle.Stats.nombre(x), pl = (k, un, plus) => `${n(k)} ${k > 1 ? plus : un}`;
     const solo = parties.filter(p => p.mode !== "multi"), multi = parties.filter(p => p.mode === "multi"), groupes = new Map();
     for (const p of solo) { const k = libelle(p.n, p.colonnes, p.lignes); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(p); }
@@ -368,6 +403,20 @@
     ctx.fillStyle = p.accent; ctx.beginPath(); ctx.roundRect(22, 282, l - 44, 38, 10); ctx.fill();
     ctx.fillStyle = p.sur_accent; ctx.font = `600 14px ${f.getPropertyValue("--f-texte")}`; ctx.textBaseline = "middle"; ctx.fillText("Bouton principal", l / 2, 301);
   }
+  /* Page à retrouver après un rechargement (F5, tirer vers le bas sur téléphone), comme SMOUT 11.18 : à la sortie on note où l'on était (sessionStorage :
+     survit au rechargement, pas à la fermeture de l'onglet) ; au démarrage on y retourne si c'était il y a moins de 5 minutes, sans passer par l'accueil.
+     La Mémoire du jour reprend sa partie gardée ; un salon est rejoint par « Reprendre ». */
+  let pageActuelle = null;
+  addEventListener("pagehide", () => { try {
+    const M = Socle.Salons, p = M && M.lobby && !M.spectateur ? "multi" : Socle.enAccueil ? null : pageActuelle;
+    sessionStorage.setItem("remomy_page", JSON.stringify({ p, t: Date.now() })); } catch (e) {} });
+  function restaurerPage() {
+    let x = null; try { x = JSON.parse(sessionStorage.getItem("remomy_page") || "null"); sessionStorage.removeItem("remomy_page"); } catch (e) {}
+    if (!x || !x.p || Date.now() - x.t > 300000 || (/[?&]test=/.test(location.search) && !/[?&]restaurer=1/.test(location.search))) return;
+    const pages = { menuSolo, parametres, statistiques, jour: lancerJour,
+      multi: () => { Socle.Salons.accueil(); setTimeout(() => { const b = document.querySelector(".reprise button"); if (b) b.click(); }, 600); } };
+    try { if (pages[x.p]) pages[x.p](); } catch (e) {}
+  }
   Remomy.demarrer = function () {
     const q = new URLSearchParams(location.search), direct = q.get("test") === "1" && q.has("c");
     Socle.demarrer({ id: "remomy", nom: "RÉMOMY", version: VERSION, logo, slogan: "Retrouvez les paires.", lettresTheme: ["R", "É", "M", "O", "Y"], apercuTheme, synchro: ["remomy_stats"],
@@ -377,6 +426,7 @@
       statistiques, multi: Remomy.multi, amis: { ouvrir: uid => ficheJoueur(uid) }, accueilBas: () => classementJour(jourAuj()), serie: () => Socle.Jour.serie(lireJours(), jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
       notifications: { rappel: { nom: "Mémoire du jour", alerte: "la Mémoire du jour" }, ouvrir: page => { if (page === "jour") lancerJour(); } } });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
+    if (!direct) restaurerPage();   // tout de suite après l'accueil, dans le même instant : pas de flash de l'accueil
     if (direct) Remomy.ecranPartie({ n: +(q.get("n") || 2), colonnes: +q.get("c"), lignes: +(q.get("l") || 4), animation: q.get("anim") !== "0",
       surFin: r => document.body.setAttribute("data-fin", JSON.stringify(r)), surQuitter: menuSolo });
     if (!direct) setTimeout(verifierVersion, 1500);

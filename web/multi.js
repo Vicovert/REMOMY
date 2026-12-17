@@ -50,6 +50,8 @@
     const elQui = h("div.qui"), elTemps = h("div.temps"), elJauge = h("div"), elJoueurs = h("div.mj-joueurs");
     const barre = h("div.mj-barre", {}, h("div.mj-tour", {}, elQui, elTemps), h("div.mj-jauge", {}, elJauge), elJoueurs);
     const present = u => !!joueurs[u] && (!serveur || serveur - (joueurs[u].last_seen || 0) <= 25000);
+    const etat = u => { const ecart = serveur && joueurs[u] ? (serveur - (joueurs[u].last_seen || 0)) / 1000 : 0;   // comme SMOUT 11.12 : « A quitté la page » avant d'être déconnecté
+      return !joueurs[u] || ecart > 25 ? "Déconnecté" : ecart > 12 ? "A quitté la page" : ""; };
     function majBarre() {
       const now = FB.maintenant() * 1000, reste = Math.max(0, pm.echeance() - now);
       elQui.textContent = finie ? "Partie terminée" : !pret ? "La partie commence…" : pm.actif === moi ? "À toi de jouer !" : `Tour de ${cap(noms[pm.actif])}`;
@@ -57,7 +59,7 @@
       elTemps.textContent = enTour ? `${Math.ceil(Math.min(reste, pm.tourMs) / 1000)} s` : "";
       elJauge.style.width = enTour ? `${Math.min(100, reste / pm.tourMs * 100)}%` : "0%";
       elJoueurs.replaceChildren(...ordre.map((u, i) => h("div.mj-j" + (u === pm.actif && !finie ? ".actif" : "") + (present(u) ? "" : ".deco"), { "data-uid": u },
-        Socle.avatar(noms[u] || "?", 30, i), h("span.n", {}, cap(noms[u]) + (u === moi ? " (toi)" : "")), h("span.p", {}, String(pm.points[u] || 0)))));
+        Socle.avatar(noms[u] || "?", 30, i), h("div.mj-nom", {}, h("span.n", {}, cap(noms[u]) + (u === moi ? " (toi)" : "")), etat(u) && u !== moi ? h("span.mj-etat", {}, etat(u)) : null), h("span.p", {}, String(pm.points[u] || 0)))));
       barre.classList.toggle("mon-tour", pm.actif === moi && pret && !finie);
     }
     const ecrire = e => M.ecrire("PUT", `partie/log/${cle(applique)}`, Object.assign(e, { t: SV }));

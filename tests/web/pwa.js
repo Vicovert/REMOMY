@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // numéro de version affiché = version.json
   const v = await p.evaluate(async () => (await (await fetch("version.json?t=1")).json()).version);
-  await p.goto(BASE + "index.html", { waitUntil: "networkidle0" }); assert.ok((await texte()).includes("v" + v), "v" + v + " affichée");
+  await p.evaluate(() => addEventListener("pagehide", () => sessionStorage.removeItem("remomy_page")));   /* pas de retour sur la page d'avant : on veut voir l'accueil */ await p.goto(BASE + "index.html", { waitUntil: "networkidle0" }); assert.ok((await texte()).includes("v" + v), "v" + v + " affichée");
 
   // mise à jour : une version plus récente en ligne → proposée une seule fois, sur l'accueil
   await p.setRequestInterception(true);

@@ -2,6 +2,15 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.2 — 17/12/2026
+- Reprises de SMOUT oubliées (demandé par Victor) :
+  - **classement de la semaine sans clignotement** (SMOUT 11.3/11.15) : dessiné tout de suite depuis la copie gardée sur l'appareil (`remomy_cl_<jour>`), remplacé seulement si les données en ligne ont changé, jamais vidé hors ligne ; cadre de 5 lignes posé dès l'affichage ;
+  - **classement remis à jour** au retour sur le jeu après plus de 15 s (SMOUT 11.15) ;
+  - **rechargement (F5, tirer vers le bas)** : retour sur la page où l'on était (menu Solo, Paramètres, statistiques, Mémoire du jour, salon par « Reprendre »), sans flash de l'accueil (SMOUT 11.18) ;
+  - **ressenti d'appli** : plus de rebond de la page ni de page entraînée au bout d'une liste (SMOUT 11.21).
+  - **multijoueur** : sous le nom d'un joueur, « A quitté la page » (sans nouvelles depuis 12 s : verrouillage, autre appli) puis « Déconnecté » (25 s) (SMOUT 11.12). Pas repris : délai de 1 min 30 de SMOUT (RÉMOMY saute le tour d'un absent après 25 s, c'est voulu) et « un seul appareil par compte » (déjà dans le socle).
+- Nouveau test `tests/web/rechargement.js`.
+
 ## 2.1 — 17/12/2026
 - **Chat de salon** (socle 1.18) activé : panneau à droite sur ordinateur, bouton 💬 + tiroir + bulle sur téléphone, dans le salon, la partie et les résultats.
 

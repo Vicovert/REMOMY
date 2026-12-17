@@ -93,3 +93,9 @@
 .flamme.grande { font-size: 15px; padding: 2px 9px; margin-left: 8px; vertical-align: 3px; }
 .fiche-joueur .panneau { max-height: 88vh; overflow-y: auto; }
 .bloc-grille-ami { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 2px; }
+
+/* ressenti d'appli (comme SMOUT 11.21) : pas de rebond ni de page entraînée quand une liste arrive au bout */
+html, body { overscroll-behavior: none; }
+.voile { overscroll-behavior: contain; }
+.mj-nom { display: flex; flex-direction: column; line-height: 1.15; }
+.mj-etat { font-size: 11px; color: var(--texte2); }
