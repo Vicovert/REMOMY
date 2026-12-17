@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.1 — 17/12/2026
+- **Chat de salon** (socle 1.18) activé : panneau à droite sur ordinateur, bouton 💬 + tiroir + bulle sur téléphone, dans le salon, la partie et les résultats.
+
 ## 2.0 — 17/12/2026
 - **Stats « Mémoire du jour »** : groupe dédié (parties, meilleure série, série en cours, erreurs en moyenne, jours sans erreur, meilleur temps, temps moyen) ; le total des parties détaille Solo · Multijoueur · Mémoire du jour.
 - **Fiche joueur** (touche une ligne du classement, un ami ou son propre en-tête) : série, 🏆 podiums de la semaine (coupes or/argent/bronze), statistiques du jour.
