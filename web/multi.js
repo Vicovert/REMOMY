@@ -120,6 +120,7 @@
     panneau,
     lancer: (valeurs, joueurs) => ({ graine: 1 + Math.floor(Math.random() * 2147483646), ordre: joueurs }),
     partie,
+    chat: true,   // chat de salon du socle (salon, partie et résultats)
   };
   Remomy.resultatsMulti = resultats;
 })();
