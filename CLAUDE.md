@@ -165,7 +165,7 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   résultats, statistiques), `remomy.css`, `index.html`.
 - `outils/construire_site.py <sortie> [--socle <dossier>]` : copie `web/`, construit le socle dans `<sortie>/socle/`,
   écrit `version.json`, ajoute `?v=<version>` aux liens.
-- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.17 : classement, Socle.Jour, accueilBas, `b0c051d`). On ne le change qu'après avoir poussé le socle.
+- `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.18 : chat de salon, fiche, classement ouvrable, `9947ead`). On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
 - Multijoueur (1.7) : `web/multi.js` (panneau de réglages du salon, partie, résultats ; salons = `Socle.Salons` du socle),
   `Remomy.PartieMulti` dans `logique.js` (rejoue le journal des coups `lobbies/<code>/partie/log`).

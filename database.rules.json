@@ -134,6 +134,27 @@
                 }
               }
             }
+          },
+          "chat": {
+            "$id": {
+              ".write": "auth != null && ((!data.exists() && newData.exists() && data.parent().parent().child('players/' + auth.uid).exists()) || (data.exists() && !newData.exists() && data.parent().parent().child('players/' + auth.uid).exists()))",
+              ".validate": "newData.hasChildren(['uid', 'pseudo', 'texte', 't']) && newData.child('uid').val() === auth.uid",
+              "uid": {
+                ".validate": "newData.isString()"
+              },
+              "pseudo": {
+                ".validate": "newData.isString() && newData.val().length <= 30"
+              },
+              "texte": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+              },
+              "t": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 5000"
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
           }
         }
       },
@@ -218,6 +239,12 @@
           },
           "$autre": {
             ".validate": false
+          },
+          "j": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          },
+          "m": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3650"
           }
         }
       },
@@ -319,6 +346,27 @@
           },
           "$autre": {
             ".validate": false
+          }
+        }
+      },
+      "grilles": {
+        "$date": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || (root.child('socle').child('amis').child(auth.uid).child($uid).exists() && root.child('remomy').child('grilles').child($date).child(auth.uid).exists()))",
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['s', 'e', 't'])",
+            "s": {
+              ".validate": "newData.isString() && newData.val().matches(/^[ox]{1,60}$/)"
+            },
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+            },
+            "$autre": {
+              ".validate": false
+            }
           }
         }
       }
