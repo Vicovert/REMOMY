@@ -8,6 +8,7 @@ Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
   - **classement remis à jour** au retour sur le jeu après plus de 15 s (SMOUT 11.15) ;
   - **rechargement (F5, tirer vers le bas)** : retour sur la page où l'on était (menu Solo, Paramètres, statistiques, Mémoire du jour, salon par « Reprendre »), sans flash de l'accueil (SMOUT 11.18) ;
   - **ressenti d'appli** : plus de rebond de la page ni de page entraînée au bout d'une liste (SMOUT 11.21).
+  - **multijoueur** : sous le nom d'un joueur, « A quitté la page » (sans nouvelles depuis 12 s : verrouillage, autre appli) puis « Déconnecté » (25 s) (SMOUT 11.12). Pas repris : délai de 1 min 30 de SMOUT (RÉMOMY saute le tour d'un absent après 25 s, c'est voulu) et « un seul appareil par compte » (déjà dans le socle).
 - Nouveau test `tests/web/rechargement.js`.
 
 ## 2.1 — 17/12/2026

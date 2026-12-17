@@ -97,3 +97,5 @@
 /* ressenti d'appli (comme SMOUT 11.21) : pas de rebond ni de page entraînée quand une liste arrive au bout */
 html, body { overscroll-behavior: none; }
 .voile { overscroll-behavior: contain; }
+.mj-nom { display: flex; flex-direction: column; line-height: 1.15; }
+.mj-etat { font-size: 11px; color: var(--texte2); }
