@@ -2,7 +2,7 @@
 
 _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historique des versions : `claude/feuille-de-route.md`._
 
-**Dernière mise à jour : 17/12/2026** (2.1 en ligne, 2.2 en cours ; socle 1.18, `9947ead`)
+**Dernière mise à jour : 17/12/2026** (2.2 en ligne, 2.3 en cours ; socle 1.18, `9947ead`)
 
 ## En ligne
 - **RÉMOMY 1.19** (Mémoire du jour + classement de la semaine) (socle 1.7 : inviter des amis dans un salon comme SMOUT, puce pseudo, phrase d'accueil, aperçu des thèmes ; solo, multijoueur chacun son tour, sans animation de début, temps par joueur réglable dans les salons du socle, appli installable, compte, pseudo et amis

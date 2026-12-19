@@ -106,12 +106,13 @@
       if (jour) {
         if (partie.bloquee || partie.etat(i) !== "cachee") return;
         // anti-triche : la carte n'est montrée qu'une fois le serveur d'accord (sinon on couperait le réseau pour regarder sans conséquence)
+        boutons[i].dataset.etat = "levee";   // pré-levée : la carte se soulève tout de suite, de profil ; sa couleur n'apparaît qu'après l'accord du serveur
         const ok = await jour.avantCoup({ k: kMemo, coups: [...coups, i], ecoule: ecoule() });
-        elMsg.classList.toggle("cache", ok); if (!ok || fini) return;
+        elMsg.classList.toggle("cache", ok); if (!ok || fini) { if (!fini) afficher(); return; }
         if (!t0) demarrerChrono();   // le chrono part au premier retournement, après la mémorisation
       }
       const r = partie.retourner(i);
-      if (r.action === "ignore") return;
+      if (r.action === "ignore") { afficher(); return; }
       if (jour) coups.push(i);
       afficher();
       if (r.action === "rate") attendre(() => { partie.recacher(); afficher(); }, ms(ECHEC_MS));

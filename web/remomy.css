@@ -11,6 +11,7 @@
 .carte { position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; border-radius: 18%; -webkit-tap-highlight-color: transparent; }
 .carte-int { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--t-ret, 300ms) ease; }
 .carte[data-etat=visible] .carte-int, .carte[data-etat=trouvee] .carte-int { transform: rotateY(180deg); }
+.carte[data-etat=levee] .carte-int { transform: rotateY(84deg); transition-duration: 120ms; }   /* pré-levée (Mémoire du jour) : de profil, la face reste invisible */
 .carte .dos, .carte .face { position: absolute; inset: 0; border-radius: 18%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .carte .dos { background: var(--tuile); box-shadow: inset 0 0 0 2px var(--bordure); }
 .carte .dos::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--texte2); opacity: .28; }
