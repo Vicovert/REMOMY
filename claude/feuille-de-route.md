@@ -2,6 +2,11 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.3 — 19/12/2026
+- **Mémoire du jour : carte réactive** : au toucher la carte se soulève tout de suite (de profil) et montre sa couleur dès que le serveur a donné son accord (anti-triche conservé : rien n'est visible avant) ; hors connexion elle retombe.
+- **Statistiques : ouvrir le résumé d'une partie ne remonte plus en haut de la page** (socle 1.19 : page figée sur `body` et non sur `html`, qui faisait perdre la position de défilement ; même défaut dans SMOUT).
+- Socle 1.19.
+
 ## 2.2 — 17/12/2026
 - Reprises de SMOUT oubliées (demandé par Victor) :
   - **classement de la semaine sans clignotement** (SMOUT 11.3/11.15) : dessiné tout de suite depuis la copie gardée sur l'appareil (`remomy_cl_<jour>`), remplacé seulement si les données en ligne ont changé, jamais vidé hors ligne ; cadre de 5 lignes posé dès l'affichage ;

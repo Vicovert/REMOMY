@@ -148,6 +148,14 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await I.setOfflineMode(false); await clic(I, 0); await sleep(800);
   assert.strictEqual(await I.evaluate(() => document.querySelectorAll('.carte[data-etat="visible"]').length), 1, "en ligne : carte retournée");
   assert.ok(!(await texte(I)).includes("Pas de connexion"), "message retiré");
+  // 7b'. serveur lent : la carte se soulève tout de suite (de profil) mais sa couleur n'apparaît qu'après l'accord du serveur ; hors connexion elle retombe
+  await I.evaluate(() => { const ok = Socle.FB.ok.bind(Socle.FB); window.__ok = Socle.FB.ok; Socle.FB.ok = (m, c, d) => m === "PUT" && /\/encours\//.test(c) ? new Promise(r => setTimeout(() => r(ok(m, c, d)), 600)) : ok(m, c, d); });
+  await I.evaluate(() => { window.__etats = []; const c = document.querySelector('.carte[data-i="1"]'); new MutationObserver(() => window.__etats.push(c.dataset.etat)).observe(c, { attributes: true, attributeFilter: ["data-etat"] }); });
+  await clic(I, 1); await sleep(250);
+  assert.strictEqual(await I.evaluate(() => window.__etats.join()), "levee", "carte soulevée tout de suite, avant l'accord du serveur (couleur pas encore montrée)");
+  await sleep(1500); const etats = await I.evaluate(() => window.__etats);
+  assert.ok(etats.indexOf("levee") === 0 && etats.indexOf("visible") > 0, "puis montrée après l'accord : " + etats.join());
+  await I.evaluate(() => { Socle.FB.ok = window.__ok; });
 
   // 7c. deux appareils : la partie reprise ailleurs arrête la première
   const I2 = await I.browserContext().newPage(); await I2.setViewport({ width: 390, height: 844 }); await I2.goto(URL, { waitUntil: "load" }); await sleep(2000);
