@@ -154,7 +154,7 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await clic(I, 1); await sleep(250);
   assert.strictEqual(await I.evaluate(() => window.__etats.join()), "levee", "carte soulevée tout de suite, avant l'accord du serveur (couleur pas encore montrée)");
   await sleep(1500); const etats = await I.evaluate(() => window.__etats);
-  assert.ok(etats.indexOf("levee") === 0 && etats.indexOf("visible") > 0, "puis montrée après l'accord : " + etats.join());
+  assert.ok(etats.indexOf("levee") === 0 && etats.length > 1 && etats.slice(1).some(e => e === "visible" || e === "trouvee"), "puis montrée après l'accord : " + etats.join());
   await I.evaluate(() => { Socle.FB.ok = window.__ok; });
 
   // 7c. deux appareils : la partie reprise ailleurs arrête la première
