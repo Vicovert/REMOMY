@@ -2,6 +2,9 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.4 — 20/12/2026
+- Fenêtre « Activer les notifications ? » retirée de l'accueil (demande de Victor : elle revenait malgré « Ne plus me demander ») ; les notifications restent activables dans Réglages. Socle 1.20.
+
 ## 2.3 — 19/12/2026
 - **Mémoire du jour : carte réactive** : au toucher la carte se soulève tout de suite (de profil) et montre sa couleur dès que le serveur a donné son accord (anti-triche conservé : rien n'est visible avant) ; hors connexion elle retombe.
 - **Statistiques : ouvrir le résumé d'une partie ne remonte plus en haut de la page** (socle 1.19 : page figée sur `body` et non sur `html`, qui faisait perdre la position de défilement ; même défaut dans SMOUT).
