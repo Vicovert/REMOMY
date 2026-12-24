@@ -61,14 +61,35 @@ const { preparer, sleep, MALMENER } = require("../robots");
     await T.attendre(A, () => /Fait : 0 erreur/.test((document.querySelector(".carte-menu.mdj .s") || {}).textContent || ""), "A affiche le résultat");
   });
 
-  // ---- mémorisation sans réseau : la suite des cartes attend (sinon : couper le réseau, tout regarder, rouvrir la page et recommencer)
+  // ---- hors connexion, la partie continue ; l'avancement est gardé sur l'appareil : rouvrir la page ne remontre rien et n'efface aucune erreur
+  const compterVues = p => p.evaluate(() => { window.VUES = new Set(); const f = () => { document.querySelectorAll('.carte[data-etat="visible"]').forEach(e => window.VUES.add(e.dataset.i)); requestAnimationFrame(f); }; f(); }), vues = p => p.evaluate(() => window.VUES.size);
+  const sansEncours = { motif: "/remomy/encours/", methode: "PUT", coupure: true };
   T.bloc("mémorisation sans réseau", async () => {
-    const A = await T.joueur("Curieux"), voir = p => p.evaluate(() => { window.VUES = new Set(); const f = () => { document.querySelectorAll('.carte[data-etat="visible"]').forEach(e => window.VUES.add(e.dataset.i)); requestAnimationFrame(f); }; f(); }), vues = p => p.evaluate(() => window.VUES.size);
-    await voir(A); await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => window.VUES.size >= 2, "mémorisation commencée"); await A.setOfflineMode(true); await sleep(500); const n = await vues(A); await sleep(2200);
-    assert.ok(n <= 6 && await vues(A) <= n + 1, `hors ligne : la suite n'est pas montrée (${n} puis ${await vues(A)} cartes vues)`); assert.match(await T.texte(A), /Pas de connexion/);
-    assert.strictEqual(await A.evaluate(() => document.querySelectorAll('.carte[data-etat="visible"]').length), 0, "les cartes ne restent pas montrées en attendant");
-    await A.setOfflineMode(false); await T.finMemo(A); assert.strictEqual(await vues(A), 16, "au retour du réseau : la suite, jusqu'au bout"); assert.ok(!/Pas de connexion/.test(await T.texte(A)));
-    await recharger(A); await voir(A); await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => !!document.querySelector(".jeu-grille"), "reprise"); await sleep(1500); assert.strictEqual(await vues(A), 0, "rouvrir la page ne remontre rien");
+    const A = await T.joueur("Curieux"); await compterVues(A); await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => window.VUES.size >= 2, "mémorisation commencée"); await T.reseau(A, sansEncours);
+    await T.finMemo(A); assert.strictEqual(await vues(A), 16, "toutes les cartes sont montrées sans attendre le réseau"); assert.ok(!/Pas de connexion/.test(await T.texte(A)), "aucun message");
+    await rater(A); assert.ok((await remomy()).encours[A.uid].k < 17, "le serveur en est resté à la mémorisation"); await recharger(A); await compterVues(A); await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => !!document.querySelector(".jeu-grille"), "reprise"); await sleep(1500);
+    assert.strictEqual(await vues(A), 0, "rouvrir la page ne remontre rien"); assert.strictEqual(await A.evaluate(() => REMOMY_TEST.partie.s.erreurs), 1, "l'erreur faite hors connexion est gardée");
+    await T.attendreEtat(s => s.remomy.encours[A.uid].c.split(",").length === 2, "et arrive au serveur");
+  });
+  T.bloc("partie finie hors connexion", async () => {
+    const A = await T.joueur("Tunnel"), d = await auj(A); await T.jour(A); await A.setOfflineMode(true); await rater(A); await finir(A); await surAccueil(A); assert.match(await sousTitre(A), /Fait : 1 erreur/);
+    await A.setOfflineMode(false); await T.attendreEtat(s => s.remomy.jour[d][A.uid].e === 1 && s.remomy.grilles[d][A.uid].s === "xoooooooo" && s.remomy.series[A.uid].j === 1, "résultat envoyé au retour du réseau");
+    await T.attendreEtat(s => !(s.remomy.encours || {})[A.uid], "partie en cours effacée"); assert.strictEqual(await A.evaluate(() => Socle.configJeu("remomy_jour").lire().partie ?? null), null, "rien ne reste sur l'appareil");
+  });
+  T.bloc("hors connexion ici, continuée ailleurs", async () => {   // la partie qui a continué sur l'autre appareil l'emporte
+    const A = await T.joueur("Branche"), d = await auj(A); await T.jour(A); await rater(A); await T.attendreEtat(s => s.remomy.encours[A.uid].c.split(",").length === 2, "première erreur enregistrée"); await T.reseau(A, sansEncours); await rater(A);
+    const B = await T.connecter("Branche"); await T.menu(B, "Mémoire du jour"); await T.attendre(B, () => !!document.querySelector(".jeu-grille"), "reprise sur B"); await T.finMemo(B); const P = await T.paires(B); await T.retourner(B, P[2][0], P[2][1]);
+    await T.attendreEtat(s => s.remomy.encours[A.uid].c.split(",").length === 4, "B enregistré"); await recharger(A); await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => !!document.querySelector(".jeu-grille"), "reprise sur A"); await T.finMemo(A);
+    assert.deepStrictEqual(await A.evaluate(() => [REMOMY_TEST.partie.s.erreurs, REMOMY_TEST.partie.s.seriesTrouvees]), [1, 1], "A reprend la partie de B");
+  });
+
+  T.bloc("avancement qui n'est plus bon", async () => {   // celui d'un autre compte, ou d'avant un jour débloqué par l'administrateur : la partie commence du début
+    const A = await T.joueur("Voisin"), d = await auj(A), neuve = async (quoi, partie) => {
+      await A.evaluate((d, x) => { Socle.configJeu("remomy_jour").maj({ partie: { d, u: Socle.FB.uid, m: Date.now() - 60000, k: 17, coups: [0, 1], ecoule: 5000, ...x } }); }, d, partie);
+      await T.menu(A, "Mémoire du jour"); await T.attendre(A, () => !!document.querySelector(".jeu-grille"), "partie ouverte"); assert.deepStrictEqual(await A.evaluate(() => [document.querySelector(".jeu-chrono").textContent, REMOMY_TEST.partie.s.tentatives]), ["Mémorise", 0], quoi);
+    };
+    await neuve("autre compte", { u: "AUTRE" }); await A.evaluate(() => document.querySelector(".retour-pill").click()); await surAccueil(A); await sleep(300); await T.ecrire(`remomy/encours/${A.uid}`, null);
+    await A.evaluate(d => { Socle.configJeu("remomy").maj({ jour_corrections: { [d]: Date.now() } }); }, d); await neuve("jour débloqué", {});
   });
 
   // ---- double appui sur la carte ; joueur parti ailleurs pendant l'ouverture

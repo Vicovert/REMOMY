@@ -10,7 +10,7 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 - Une branche `sauvegarde/AAAAMMJJ-HHMM` avant chaque version.
 
 ## En cours
-- Rien en cours : RÉMOMY 2.5 et socle 1.21 (passe globale des bugs) publiés le 24/12/2026. Réponse envoyée à l'agent SMOUT (`demandes/20261224-0948_…` du socle).
+- **RÉMOMY 2.6** : Mémoire du jour sans vérification de connexion (décision de Victor, 24/12/2026). Prête sur `travail-2.6`, attend son accord pour la mise en ligne.
 - **Classements et statistiques dans le socle : reportés** (décision de Victor, 10/12/2026), pas avant son accord.
 - Prochaines idées, aucune lancée : nouveau mode de jeu, bandeau « connexion perdue » en multijoueur (à proposer).
 
@@ -18,6 +18,5 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 - Vrai Firebase, vrais téléphones, partie à plusieurs vrais joueurs ; outils « Débloquer » / « Corriger un jour » sur la vraie base.
 
 ## À faire par Victor
-- [ ] Décider pour la vérification de connexion de la Mémoire du jour (demande relayée par l'agent SMOUT, `demandes/20261221-0044_…` du socle, contraire à la décision « anti-triche »).
 - [ ] Première fois avec « Débloquer » / « Corriger un jour » : lancer d'abord en simulation.
 - [ ] Supprimer les branches `travail-1.0` (REMOMY et SOCLE_JEUX) et `claude/epic-pascal-o7h5cy` (REMOMY), devenues inutiles.

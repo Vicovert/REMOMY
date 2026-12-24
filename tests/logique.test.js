@@ -290,6 +290,17 @@ test("jour : un jour débloqué ou corrigé par l'administrateur l'emporte sur l
   assert.deepStrictEqual([c.jours, c.jour_hist[D], c.jour_resultat.ab], [[H], [0, 0, 1], true]);
 });
 
+test("jour : partie en cours, l'état de l'appareil l'emporte seulement s'il continue celui du serveur", () => {
+  const S = (k, coups, ecoule = 0) => ({ k, coups, ecoule }), f = R.partieEnCours;
+  assert.deepStrictEqual(f(S(17, [3, 5], 2000), null), S(17, [3, 5], 2000), "rien sur l'appareil : le serveur");
+  assert.deepStrictEqual(f(S(17, [3, 5], 2000), S(17, [3, 5, 1, 2], 9000)), S(17, [3, 5, 1, 2], 9000), "cartes retournées hors connexion : gardées");
+  assert.deepStrictEqual(f(S(4, []), S(9, [])), S(9, []), "mémorisation avancée hors connexion : gardée");
+  assert.deepStrictEqual(f(S(17, [3, 5, 7, 8], 5000), S(17, [3, 5, 1, 2], 9000)), S(17, [3, 5, 7, 8], 5000), "la partie a continué sur un autre appareil : le serveur");
+  assert.deepStrictEqual(f(S(17, [3, 5, 7], 5000), S(17, [3, 5], 4000)), S(17, [3, 5, 7], 5000), "appareil en retard : le serveur");
+  assert.deepStrictEqual(f(S(17, [], 0), S(9, [], 0)), S(17, [], 0), "mémorisation finie ailleurs : le serveur");
+  assert.deepStrictEqual(f(S(17, [3], 6000), S(17, [3], 4000)), S(17, [3], 6000), "le temps ne recule pas");
+});
+
 test("podium de la semaine : un joueur sans aucun jour terminé (abandon) n'y figure pas et ne gagne pas de coupe", () => {
   const l = R.classementSemaine({ "2026-12-07": { A: { e: 0, t: 0, n: "Léa", a: 1 }, B: { e: 1, t: 90, n: "Tom" } } }, ["2026-12-07"], "2026-12-07");
   const p = R.podiumSemaine(l); assert.strictEqual(p.nb, 1); assert.strictEqual(p.p1.uid, "B"); assert.strictEqual(p.p2, undefined);
