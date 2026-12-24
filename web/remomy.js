@@ -73,11 +73,20 @@
   const auPlus = (promesse, ms) => Promise.race([promesse, new Promise(r => setTimeout(r, ms))]);
   const resultatLocal = () => { const r = cfg.lire().jour_resultat; return r && r.d === jourAuj() ? r : null; };
 
+  /* avancement de la partie en cours, gardé sur l'appareil à chaque carte (hors du compte) : { d, u (joueur), m (heure), k, coups, ecoule }. Sans réseau, le serveur
+     est en retard : rouvrir la page ne doit ni remontrer les cartes, ni effacer les erreurs. */
+  const surAppareil = Socle.configJeu("remomy_jour");
+  const garderPartie = (d, etat) => surAppareil.maj({ partie: { d, u: Socle.FB.uid, m: Date.now(), ...etat } });
+  function lirePartie(d) {   // pas celle d'un autre compte, ni d'avant une correction de l'administrateur
+    const p = surAppareil.lire().partie, corrige = (cfg.lire().jour_corrections || {})[d] || 0;
+    return p && p.d === d && p.u === Socle.FB.uid && p.m > corrige ? p : null;
+  }
   // résultat d'un jour, gardé sur l'appareil ; attente : pas encore sur le serveur (jour_attente : il partira avec envoyerResultats)
   function garderResultat(d, { e, t, suite, ab }, attente = false) {
     const c = cfg.lire(), r = { e, t, ...(suite ? { suite } : {}), ...(ab ? { ab: true } : {}) }, a = { ...c.jour_attente }; delete a[d]; if (attente) a[d] = r;
     cfg.maj({ ...Remomy.noterJour(c, d, r), ...(c.jour_resultat && c.jour_resultat.d > d ? {} : { jour_resultat: { d, ...r } }),
       jour_attente: Object.keys(a).length ? a : null, ...(c.jour_encours === d ? { jour_encours: null } : {}) });
+    if ((surAppareil.lire().partie || {}).d === d) surAppareil.maj({ partie: null });
   }
   // résultat déjà sur le serveur (joué sur un autre appareil) : c'est lui qui compte ici aussi
   async function adopter(d, v) {
@@ -137,7 +146,7 @@
       const x = await lireJour(d); if (!x || x.resultat) return x;
       const v = x.en && x.en.d === d ? x.en : null, etat = v ? { k: v.k, coups: String(v.c || "").split(",").filter(Boolean).map(Number), ecoule: v.e } : { k: 0, coups: [], ecoule: 0 };
       const w = await ecrireEncours(d, etat, v && v.i);
-      if (w.ok) return { etat }; if (!w.statut) return null;   // refusé : l'autre appareil vient d'écrire, on relit
+      if (w.ok) return { etat: Remomy.partieEnCours(etat, lirePartie(d)) }; if (!w.statut) return null;   // refusé : l'autre appareil vient d'écrire, on relit
     }
     return null;
   }
@@ -164,19 +173,25 @@
   }
   function jouerJour(d, depart) {
     cfg.maj({ jour_encours: d });
-    const defi = Remomy.defiDuJour(Socle.Jour.graine(d)); let fini = false, enVol = 0;
-    const arreter = () => { fini = true; clearInterval(veille); removeEventListener("pagehide", garder); document.removeEventListener("visibilitychange", garder); };
+    const defi = Remomy.defiDuJour(Socle.Jour.graine(d)); let fini = false, enVol = false, aEnvoyer = null;
+    const arreter = () => { fini = true; clearInterval(veille); removeEventListener("pagehide", garderVite); document.removeEventListener("visibilitychange", garderVite); };
     // la main est-elle passée à un autre appareil ? (après un refus du serveur) : on s'arrête et on le dit ; vrai : partie arrêtée
     const verifierMain = async () => {
       const x = await lireJour(d); if (fini) return true; if (!x || !(x.resultat || (x.en && x.en.i !== INSTANCE))) return false;
       arreter(); (async () => { if (x.resultat) await adopter(d, x.resultat); await dialogue("Mémoire du jour", "Ta partie a été reprise sur un autre appareil.", [["OK", true]]); Socle.accueil(); })();
       return true;
     };
-    // garde l'état de la partie, temps compris : régulièrement, en quittant la page et en y revenant (l'autre appareil a pu la reprendre)
-    const garder = async () => { if (fini) return; const r = await ecrireEncours(d, jour.api.etat()); if (r.statut && !r.ok) await verifierMain(); };
-    const veille = setInterval(() => { if (!enVol) garder(); }, VEILLE_MS);
-    const jour = { ordre: defi.ordre, rythmeMs: RYTHME_MS, reprise: depart.k || depart.coups.length ? depart : null,
-      avantCoup: async st => { enVol++; try { const r = await ecrireEncours(d, st); return r.ok || (r.statut && (await verifierMain()) ? null : false); } finally { enVol--; } },
+    /* garde l'état de la partie, temps compris : sur l'appareil tout de suite, puis sur le serveur en arrière-plan (un envoi à la fois, toujours le dernier état ;
+       sans réponse, la veille suivante recommence). À chaque carte, régulièrement, en quittant la page et en y revenant (l'autre appareil a pu la reprendre). */
+    const garder = () => { if (fini) return; aEnvoyer = jour.api.etat(); garderPartie(d, aEnvoyer); if (!enVol) envoyerEtat(); };
+    const envoyerEtat = async () => {
+      enVol = true;
+      for (let ok = true; ok && aEnvoyer;) { const st = aEnvoyer; aEnvoyer = null; const r = await ecrireEncours(d, st); ok = r.ok; if (r.statut && !ok && !fini) await verifierMain(); }
+      enVol = false;
+    };
+    const garderVite = () => { garder(); if (aEnvoyer) { ecrireEncours(d, aEnvoyer); aEnvoyer = null; } };   // la page se ferme peut-être : sans attendre la fin de l'envoi précédent
+    const veille = setInterval(garder, VEILLE_MS);
+    const jour = { ordre: defi.ordre, rythmeMs: RYTHME_MS, reprise: depart.k || depart.coups.length ? depart : null, noter: garder,
       demanderAbandon: async () => {
         if (!(await dialogue("Abandonner ?", "La partie du jour ne comptera pas dans ta série et tu ne pourras pas la rejouer aujourd'hui.", [["Continuer", false, "discret"], ["Abandonner", true]])) || fini) return;
         arreter(); garderResultat(d, { e: 0, t: 0, ab: true }, true); await rentrer();
@@ -185,9 +200,9 @@
     const rentrer = async () => { await auPlus(envoyerResultats(), 2500); if (page.isConnected) Socle.accueil(); };
     Remomy.ecranPartie({ n: defi.n, colonnes: defi.colonnes, lignes: defi.lignes, animation: false, cases: defi.cases, jour, surFin: rentrer,
       surTermine: r => { arreter(); document.body.setAttribute("data-fin", JSON.stringify(r)); garderResultat(d, { e: r.erreurs, t: Math.min(86400, Math.round(r.tempsMs / 100) / 10), suite: r.suite }, true); envoyerResultats(); },
-      surQuitter: () => { garder(); arreter(); Socle.accueil(); } });   // la flèche garde la partie : on la reprend depuis la carte
+      surQuitter: () => { garderVite(); arreter(); Socle.accueil(); } });   // la flèche garde la partie : on la reprend depuis la carte
     const page = document.querySelector("#app > .page"); noterPage("jour");
-    addEventListener("pagehide", garder); document.addEventListener("visibilitychange", garder); Socle.dom.ajouterNettoyage(arreter);
+    addEventListener("pagehide", garderVite); document.addEventListener("visibilitychange", garderVite); Socle.dom.ajouterNettoyage(arreter);
   }
 
   // résumé du jour en fenêtre (comme le résumé d'une partie) : résultat, série, partage

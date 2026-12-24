@@ -204,7 +204,13 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
     const vide = o => (Object.keys(o).length ? o : null);
     return { jours: jours.length ? jours : null, jour_hist: vide(hist), jour_resultat: res, jour_encours: res && res.d === enCours ? null : enCours, jour_attente: vide(attente), jour_corrections: vide(corrections) };
   }
-  Object.assign(Remomy, { JOURS_MAX, joursFaits, noterJour, lireHist, meilleureSerieJours, reunirJours });
+  /* partie du jour en cours, { k (étape de mémorisation), coups, ecoule } : dernier état arrivé au serveur, et état gardé sur l'appareil (plus avancé si le réseau
+     a manqué). L'appareil l'emporte seulement s'il continue la partie du serveur ; sinon elle a avancé sur un autre appareil. */
+  function partieEnCours(serveur, local) {
+    if (!local || !Array.isArray(local.coups) || local.k < serveur.k || !serveur.coups.every((c, i) => local.coups[i] === c)) return serveur;
+    return { k: local.k, coups: local.coups, ecoule: Math.max(local.ecoule, serveur.ecoule) };
+  }
+  Object.assign(Remomy, { JOURS_MAX, partieEnCours, joursFaits, noterJour, lireHist, meilleureSerieJours, reunirJours });
   Remomy.defiDuJour = defiDuJour; Remomy.visiblesEtape = visiblesEtape; Remomy.classementSemaine = classementSemaine;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
   Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];

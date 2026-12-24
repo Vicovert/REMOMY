@@ -2,6 +2,11 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.6 — 24/12/2026
+- **Mémoire du jour : plus de vérification de la connexion avant de montrer une carte** (décision de Victor, remplace l'anti-triche de la 1.20) : la couleur s'affiche dès l'appui, en ligne comme hors ligne, et la mémorisation n'attend plus le serveur. Même comportement que SMOUT 11.26.
+- L'avancement est gardé sur l'appareil à chaque carte (`remomy_jour_config`, hors du compte) et envoyé au serveur en arrière-plan : rouvrir la page ne remontre pas les cartes et n'efface aucune erreur. À la reprise, l'état de l'appareil l'emporte seulement s'il continue celui du serveur (`Remomy.partieEnCours`).
+- Ouvrir la partie du jour demande toujours une connexion (savoir si elle a déjà été jouée ou continuée ailleurs).
+
 ## 2.5 — 24/12/2026
 Passe globale des bugs de RÉMOMY et du socle (demandée par Victor) : chaque défaut a été reproduit par un test, puis corrigé. Socle 1.21.
 - **Mémoire du jour** :

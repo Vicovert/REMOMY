@@ -140,22 +140,13 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await jouerTout(cB, 0); await cB.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
   assert.ok((await cB.evaluate(() => document.querySelector(".carte-menu.mdj .s").textContent)).includes("Fait : 1 erreur"), "Eva : terminée avec 1 erreur (la reprise ne coûte rien)");
 
-  // 7b. anti-triche : sans connexion, aucune carte ne se retourne ; au retour du réseau, tout repart
+  // 7b. la carte se retourne tout de suite, sans attendre le serveur (décision de Victor, 24/12/2026) : serveur lent, puis hors connexion
   const I = await joueur("Ivo"); await cliquerCarteMenu(I, "Mémoire du jour"); await I.waitForSelector(".jeu-grille"); await observer(I);
-  await I.setOfflineMode(true); await clic(I, 0); await sleep(1200);
-  assert.strictEqual(await I.evaluate(() => document.querySelectorAll('.carte[data-etat="visible"]').length), 0, "hors connexion : carte non retournée");
-  assert.ok((await texte(I)).includes("Pas de connexion"), "message hors connexion");
-  await I.setOfflineMode(false); await clic(I, 0); await sleep(800);
-  assert.strictEqual(await I.evaluate(() => document.querySelectorAll('.carte[data-etat="visible"]').length), 1, "en ligne : carte retournée");
-  assert.ok(!(await texte(I)).includes("Pas de connexion"), "message retiré");
-  // 7b'. serveur lent : la carte se soulève tout de suite (de profil) mais sa couleur n'apparaît qu'après l'accord du serveur ; hors connexion elle retombe
-  await I.evaluate(() => { const f = window.__fetch = window.fetch; window.fetch = async (u, o) => { if (o && o.method === "PUT" && /\/encours\//.test(u)) await new Promise(r => setTimeout(r, 600)); return f(u, o); }; });
-  await I.evaluate(() => { window.__etats = []; const c = document.querySelector('.carte[data-i="1"]'); new MutationObserver(() => window.__etats.push(c.dataset.etat)).observe(c, { attributes: true, attributeFilter: ["data-etat"] }); });
-  await clic(I, 1); await sleep(250);
-  assert.strictEqual(await I.evaluate(() => window.__etats.join()), "levee", "carte soulevée tout de suite, avant l'accord du serveur (couleur pas encore montrée)");
-  await sleep(1500); const etats = await I.evaluate(() => window.__etats);
-  assert.ok(etats.indexOf("levee") === 0 && etats.length > 1 && etats.slice(1).some(e => e === "visible" || e === "trouvee"), "puis montrée après l'accord : " + etats.join());
-  await I.evaluate(() => { window.fetch = window.__fetch; });   // (deux appareils, coupure à la fin, minuit… : jour_fiable.js)
+  const etatCarte = i => I.evaluate(i => { const c = document.querySelector(`.carte[data-i="${i}"]`); c.click(); return c.dataset.etat; }, i);
+  await I.evaluate(() => { const f = window.fetch; window.fetch = async (u, o) => { if (o && o.method === "PUT" && /\/encours\//.test(u)) await new Promise(r => setTimeout(r, 1500)); return f(u, o); }; });
+  assert.ok(["visible", "trouvee"].includes(await etatCarte(0)), "serveur lent : couleur montrée dès l'appui");
+  await I.setOfflineMode(true); assert.ok(["visible", "trouvee"].includes(await etatCarte(1)), "hors connexion : couleur montrée dès l'appui"); await sleep(1200);
+  assert.ok(!(await texte(I)).includes("Pas de connexion"), "aucun message pendant la partie"); await I.setOfflineMode(false);   // (deux appareils, coupure, minuit… : jour_fiable.js)
 
   // statistiques : groupe « Mémoire du jour » (parties, série, erreurs, temps) et total
   await B.evaluate(() => Socle.accueil()); await sleep(400); await B.evaluate(() => document.querySelector('[aria-label="Statistiques"]').click()); await sleep(600);

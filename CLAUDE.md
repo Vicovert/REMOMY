@@ -56,6 +56,9 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
   `…_pour-socle_…` (et `pour-tous`) du dossier `demandes/`, publie la version du socle, répond par un fichier `…_de-socle_pour-<jeu>_…` puis supprime la demande traitée.
 - **Cohérence avec SMOUT (demandé par Victor, 11/12/2026)** : avant de concevoir un écran ou un composant (fenêtre de résumé, stats, graphique…), **toujours vérifier si SMOUT (ou le socle) l'a déjà fait** et reprendre le même style ; ne pas inventer un autre design. Les termes affichés doivent être clairs pour un joueur (ajouter une courte explication si besoin). Courbes de stats : sur **tout l'historique**, façon bourse, avec zoom Jour/Semaine/Mois/Année/Tout (jamais « 10 dernières parties »).
 
+- **Mémoire du jour sans vérification de connexion (décision de Victor, 24/12/2026)** : les cartes se montrent tout de suite, sans attendre le serveur, en ligne comme hors ligne
+  (remplace sa demande « anti-triche »). L'avancement est gardé sur l'appareil et envoyé en arrière-plan ; ne pas remettre d'attente.
+
 ## Règles du jeu décidées (08/12/2026)
 - Menus identiques à SMOUT (reprendre son site et l'adapter).
 - Grille toujours rectangulaire ou carrée ; réglages : taille de grille, 2/3/4 cartes identiques ; cartons

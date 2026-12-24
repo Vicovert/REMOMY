@@ -1,9 +1,9 @@
 /* REMOMY — affichage de la grille : cartes qui se retournent, mélange visuel, chronomètre.
    Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surTermine(resultat), surFin(resultat), surQuitter() }) ; surTermine : dès la dernière série trouvée (la page
    peut se fermer pendant l'animation) ; surFin : après l'animation.
-   Mémoire du jour : jour = { ordre, rythmeMs, reprise?, avantCoup(etat), demanderAbandon() } : cartes montrées une à une, 2 au plus ; le chrono part au
-   premier retournement. etat = { k (étape de mémorisation), coups (cartes retournées, dans l'ordre), ecoule (ms) }. Rien n'est montré avant l'accord du serveur : avantCoup → vrai,
-   faux (pas de réseau) ou null (partie arrêtée). L'écran remplit jour.api = { etat() }.
+   Mémoire du jour : jour = { ordre, rythmeMs, reprise?, noter(), demanderAbandon() } : cartes montrées une à une, 2 au plus ; le chrono part au
+   premier retournement. L'écran remplit jour.api = { etat() } : { k (étape de mémorisation), coups (cartes retournées, dans l'ordre), ecoule (ms) } ; noter : l'état a changé, il est à
+   garder. Rien n'attend le serveur : les cartes se montrent tout de suite, en ligne comme hors ligne (décision de Victor, 24/12/2026).
    Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
    l'écran remplit multi.api = { partie, afficher(), signaler(suite), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
@@ -32,7 +32,7 @@
     const depart = permutationRangee(n, colonnes, lignes, cases);
     const total = cases.length;
 
-    let coups = [], base = 0, kMemo = 0;   // Mémoire du jour : cartes retournées dans l'ordre, temps déjà écoulé avant la reprise, dernière étape de mémorisation accordée
+    let coups = [], base = 0, kMemo = 0;   // Mémoire du jour : cartes retournées dans l'ordre, temps déjà écoulé avant la reprise, étape de mémorisation (celle à montrer en rouvrant la page)
     if (jour && jour.reprise) {   // reprise d'une partie quittée : on rejoue les coups déjà faits (la partie est déterministe)
       kMemo = jour.reprise.k || 0; base = jour.reprise.ecoule || 0;
       for (const i of jour.reprise.coups || []) { const r = partie.retourner(i); if (r.action === "rate") partie.recacher(); coups.push(i); }
@@ -59,7 +59,7 @@
     const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => fini ? surQuitter() : Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : jour ? "Accueil" : "Solo");
     if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
-    const elMsg = h("div.jeu-msg.cache", {});   // Mémoire du jour et multijoueur, sans réseau
+    const elMsg = h("div.jeu-msg.cache", {});   // multijoueur, sans réseau
     const signaler = suite => { if (suite) elMsg.textContent = `Pas de connexion : reviens en ligne pour ${suite}.`; elMsg.classList.toggle("cache", !suite); };
     // « Abandonner » : encadré sous la grille, avec confirmation (comme SMOUT) ; quitter par la flèche garde la partie
     const abandon = jour ? h("div.jeu-abandon", {}, bouton("Abandonner", () => jour.demanderAbandon(), { variante: "discret" })) : null;
@@ -105,27 +105,12 @@
       attendre(() => surFin(r), ms(RETOURNEMENT_MS) + 300);
     }
 
-    // Mémoire du jour : les clics se traitent un par un, dans l'ordre (chacun attend l'accord du serveur avant de montrer la carte)
-    let chaine = Promise.resolve();
-    function cliquer(i) {
-      if (multi) { if (!anim) multi.clic(i); return; }
-      if (jour) { chaine = chaine.then(() => coup(i)).catch(() => {}); return; }
-      coup(i);
-    }
-    async function coup(i) {
+    function cliquer(i) { if (multi) { if (!anim) multi.clic(i); } else coup(i); }
+    function coup(i) {
       if (anim || fini) return;
-      if (jour) {
-        if (partie.bloquee || partie.etat(i) !== "cachee") return;
-        // anti-triche : la carte n'est montrée qu'une fois le serveur d'accord (sinon on couperait le réseau pour regarder sans conséquence)
-        boutons[i].dataset.etat = "levee";   // pré-levée : la carte se soulève tout de suite, de profil ; sa couleur n'apparaît qu'après l'accord du serveur
-        const ok = await jour.avantCoup({ ...etat(), coups: [...coups, i] });
-        if (ok === null) return;   // partie arrêtée (reprise sur un autre appareil)
-        signaler(ok ? null : "retourner une carte"); if (!ok) { afficher(); return; }
-        if (!t0) demarrerChrono();   // le chrono part au premier retournement, après la mémorisation
-      }
       const r = partie.retourner(i);
-      if (r.action === "ignore") { afficher(); return; }
-      if (jour) coups.push(i);
+      if (r.action === "ignore") return;
+      if (jour) { if (!t0) demarrerChrono(); coups.push(i); jour.noter(); }   // le chrono part au premier retournement, après la mémorisation
       afficher();
       if (r.action === "rate") attendre(() => { partie.recacher(); afficher(); }, ms(ECHEC_MS));
       if (r.action === "trouve" && r.fin) terminer();
@@ -143,21 +128,15 @@
     }
     const hasardVisuel = Math.random;   // le désordre visuel n'a aucun effet sur la partie
 
-    /* Mémoire du jour : les cartes se montrent une à une (2 au plus en même temps, chacune une seule fois), puis on joue. Chaque étape est enregistrée sur le
-       serveur avant d'être montrée (demandée pendant la précédente : rien à attendre en temps normal). Sans réseau, la suite attend : sinon il suffirait de
-       couper la connexion et de rouvrir la page pour revoir toutes les cartes. */
+    // Mémoire du jour : les cartes se montrent une à une (2 au plus en même temps, chacune une seule fois), puis on joue. Étape notée avant d'être montrée : rouvrir la page ne la remontre pas
     async function memoriser() {
       anim = true; disposer();
       const total = jour.ordre.length, rythme = ms(jour.rythmeMs || 1200), pause = d => new Promise(r => attendre(r, d));
-      const montrer = vis => boutons.forEach((b, i) => { b.dataset.etat = vis.includes(i) ? "visible" : "cachee"; });
-      const accord = async k => { for (;;) { const ok = await jour.avantCoup({ k, coups: [], ecoule: 0 }); if (ok) kMemo = k; if (ok !== false) return ok; signaler("continuer"); await pause(ms(1000)); } };
       elChrono.textContent = "Mémorise"; elStats.replaceChildren(h("div", {}, "Carte", elCarte)); await pause(ms(600));
       for (let k = kMemo; k <= total; k++) {
-        montrer(Remomy.visiblesEtape(jour.ordre, k)); elCarte.textContent = `${Math.min(k + 1, total)} / ${total}`;
-        let recu = false; const suite = accord(k + 1).then(ok => { recu = true; return ok; });
-        await pause(rythme); if (!recu) montrer([]);
-        if (!(await suite)) return;
-        signaler(null);
+        kMemo = k + 1; jour.noter();
+        const vis = Remomy.visiblesEtape(jour.ordre, k); boutons.forEach((b, i) => { b.dataset.etat = vis.includes(i) ? "visible" : "cachee"; }); elCarte.textContent = `${Math.min(k + 1, total)} / ${total}`;
+        await pause(rythme);
       }
       anim = false; jouer();
     }
