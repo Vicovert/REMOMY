@@ -16,6 +16,8 @@ if [ "$G" = "tout" ] || [ "$G" = "web" ] || [ "$G" = "themes" ]; then
   (cd _site && python3 -m http.server 8200 --bind 127.0.0.1 >/dev/null 2>&1 & echo $! > /tmp/remomy_http.pid)
   trap 'kill $(cat /tmp/remomy_http.pid) 2>/dev/null' EXIT
   sleep 1
-  if [ "$G" != "themes" ]; then for f in tests/web/*.js; do [ "$(basename $f)" = "themes_contraste.js" ] || node "$f"; done; fi
+  if [ "$G" != "themes" ]; then   # deux tests à la fois (chacun a son faux serveur) ; journal affiché d'un bloc à la fin de chaque test ; un seul échec fait échouer le tout
+    ls tests/web/*.js | grep -v themes_contraste | xargs -P 2 -I{} bash -c 'l=$(node {} 2>&1); c=$?; echo "$l"; [ $c = 0 ] || { echo "^^^ ÉCHEC {}"; exit 1; }'
+  fi
   if [ "$G" = "tout" ] || [ "$G" = "themes" ]; then [ -f tests/web/themes_contraste.js ] && node tests/web/themes_contraste.js; fi
 fi

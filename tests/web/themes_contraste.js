@@ -49,6 +49,7 @@ const SCAN = () => {
 const PAGES = [
   ["accueil", () => Socle.accueil()], ["menu solo", () => Remomy.menuSolo()], ["paramètres", () => Remomy.parametres()],
   ["jeu en cours", () => { localStorage.remomy_config = JSON.stringify({ n: 2, grille: [4, 4], animation: false }); Remomy.lancerPartie(); document.querySelector('.carte[data-i="0"]').click(); }],
+  ["message sans réseau", () => { Remomy.lancerPartie(); const e = document.querySelector(".jeu-msg"); e.textContent = "Pas de connexion"; e.classList.remove("cache"); }],
   ["résultats", () => Remomy.resultats({ tempsMs: 83000, tentatives: 9, erreurs: 3, erreursMemoire: 1, meilleureSerie: 4, seriesTrouvees: 8, seriesTotal: 8, n: 2, colonnes: 4, lignes: 4, animation: true, date: "2026-12-08T10:00:00.000Z" })],
   ["mémoire du jour (résumé)", () => { Remomy.resumeJour(Socle.Jour.aujourdhui(), { e: 2, t: 58, suite: "oxooxoooooo" }); }],
   ["accueil avec classement", () => { const fl = n => ({ classe: "flamme", texte: "🔥 " + n }), c = (t, ton) => ({ texte: t, ton }), pr = (t, m) => ({ texte: t, medaille: m, brut: true });
