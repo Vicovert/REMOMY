@@ -44,6 +44,11 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   await p.evaluate(() => Remomy.ecranStats()); await attendre(() => /Parties jouées/i.test(document.body.innerText), "stats");
   await p.goto(URL + "&restaurer=1", { waitUntil: "domcontentloaded" });
   await attendre(() => /Parties jouées/i.test(document.body.innerText), "retour sur les statistiques après rechargement");
+  // … et sur les pages du socle (Thèmes, Réglages), pas sur celle d'avant
+  for (const [ouvrir, titre] of [["themes", "Thèmes"], ["reglages", "Réglages"]]) {
+    await p.evaluate(f => { Remomy.ecranStats(); Socle.accueil(); Socle[f](); }, ouvrir); await p.goto(URL + "&restaurer=1", { waitUntil: "domcontentloaded" }); await sleep(400);
+    assert.strictEqual(await p.evaluate(() => (document.querySelector(".titre:not(.logo-remomy .titre), .rg-titre") || {}).textContent), titre, "retour sur la page " + titre);
+  }
   // 4. de l'accueil : rechargement = accueil
   await p.evaluate(() => Socle.accueil()); await p.goto(URL + "&restaurer=1", { waitUntil: "domcontentloaded" });
   await attendre(() => !!document.querySelector(".carte-menu.mdj"), "accueil après rechargement depuis l'accueil");

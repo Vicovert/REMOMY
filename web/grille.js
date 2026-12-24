@@ -4,7 +4,7 @@
    premier retournement. etat = { k (étape de mémorisation), coups (cartes retournées, dans l'ordre), ecoule (ms) }. Rien n'est montré avant l'accord du serveur : avantCoup → vrai,
    faux (pas de réseau) ou null (partie arrêtée). surTermine : dès la dernière paire (surFin vient après l'animation). L'écran remplit jour.api = { etat() }.
    Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
-   l'écran remplit multi.api = { partie, afficher(), remplacer(partie), attendre(f, ms), ms(v) }. */
+   l'écran remplit multi.api = { partie, afficher(), signaler(suite), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
 (function () {
   const { h, ecran, entete, mmss, icone, bouton, ajouterNettoyage } = Socle.dom;
@@ -58,7 +58,7 @@
     const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : jour ? "Accueil" : "Solo");
     if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
-    const elMsg = h("div.jeu-msg.cache", {});   // Mémoire du jour sans réseau
+    const elMsg = h("div.jeu-msg.cache", {});   // Mémoire du jour et multijoueur, sans réseau
     const signaler = suite => { if (suite) elMsg.textContent = `Pas de connexion : reviens en ligne pour ${suite}.`; elMsg.classList.toggle("cache", !suite); };
     // « Abandonner » : encadré sous la grille, avec confirmation (comme SMOUT) ; quitter par la flèche garde la partie
     const abandon = jour ? h("div.jeu-abandon", {}, bouton("Abandonner", () => jour.demanderAbandon(), { variante: "discret" })) : null;
@@ -184,7 +184,7 @@
     ajouterNettoyage(() => { minuteurs.forEach(clearTimeout); clearInterval(horloge); ro.disconnect(); removeEventListener("resize", disposer); });
     if (test) window.REMOMY_TEST = { cases: [...cases], partie, rapide };
     if (jour) jour.api = { etat };
-    if (multi) multi.api = { get partie() { return partie; }, afficher, attendre, ms, remplacer: p => { partie = p; afficher(); }, get anim() { return anim; } };
+    if (multi) multi.api = { get partie() { return partie; }, afficher, signaler, attendre, ms, remplacer: p => { partie = p; afficher(); }, get anim() { return anim; } };
     lancer();
   }
 
