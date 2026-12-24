@@ -5,12 +5,12 @@ _Mis à jour à la fin de chaque tâche (voir `CLAUDE.md`, règle F2). Historiqu
 **Dernière mise à jour : 24/12/2026**
 
 ## En ligne
-- **RÉMOMY 2.5** (socle 1.21, commit `f1a553a`) : https://vicovert.github.io/REMOMY/ : solo, multijoueur avec chat, Mémoire du jour (classement de la semaine, fiches, grille d'un ami), notifications, appli installable.
+- **RÉMOMY 2.6** (socle 1.21, commit `f1a553a`) : https://vicovert.github.io/REMOMY/ : solo, multijoueur avec chat, Mémoire du jour (classement de la semaine, fiches, grille d'un ami), notifications, appli installable.
 - Règles Firebase : `/remomy` publiées en fusion par REMOMY, `/socle` par SOCLE_JEUX (workflows « Règles Firebase »).
 - Une branche `sauvegarde/AAAAMMJJ-HHMM` avant chaque version.
 
 ## En cours
-- **RÉMOMY 2.6** : Mémoire du jour sans vérification de connexion (décision de Victor, 24/12/2026). Prête sur `travail-2.6`, attend son accord pour la mise en ligne.
+- Rien en cours (dernière version : 2.6, Mémoire du jour sans vérification de connexion).
 - **Classements et statistiques dans le socle : reportés** (décision de Victor, 10/12/2026), pas avant son accord.
 - Prochaines idées, aucune lancée : nouveau mode de jeu, bandeau « connexion perdue » en multijoueur (à proposer).
 
