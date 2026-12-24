@@ -177,7 +177,6 @@
     const veille = setInterval(() => { if (!enVol) garder(); }, VEILLE_MS);
     const jour = { ordre: defi.ordre, rythmeMs: RYTHME_MS, reprise: depart.k || depart.coups.length ? depart : null,
       avantCoup: async st => { enVol++; try { const r = await ecrireEncours(d, st); return r.ok || (r.statut && (await verifierMain()) ? null : false); } finally { enVol--; } },
-      surTermine: r => { arreter(); document.body.setAttribute("data-fin", JSON.stringify(r)); garderResultat(d, { e: r.erreurs, t: Math.min(86400, Math.round(r.tempsMs / 100) / 10), suite: r.suite }, true); envoyerResultats(); },
       demanderAbandon: async () => {
         if (!(await dialogue("Abandonner ?", "La partie du jour ne comptera pas dans ta série et tu ne pourras pas la rejouer aujourd'hui.", [["Continuer", false, "discret"], ["Abandonner", true]])) || fini) return;
         arreter(); garderResultat(d, { e: 0, t: 0, ab: true }, true); await rentrer();
@@ -185,6 +184,7 @@
     // retour à l'accueil, où le classement de la semaine est sous les cartes : une fois le résultat parti, sans attendre longtemps une connexion coupée
     const rentrer = async () => { await auPlus(envoyerResultats(), 2500); if (page.isConnected) Socle.accueil(); };
     Remomy.ecranPartie({ n: defi.n, colonnes: defi.colonnes, lignes: defi.lignes, animation: false, cases: defi.cases, jour, surFin: rentrer,
+      surTermine: r => { arreter(); document.body.setAttribute("data-fin", JSON.stringify(r)); garderResultat(d, { e: r.erreurs, t: Math.min(86400, Math.round(r.tempsMs / 100) / 10), suite: r.suite }, true); envoyerResultats(); },
       surQuitter: () => { garder(); arreter(); Socle.accueil(); } });   // la flèche garde la partie : on la reprend depuis la carte
     const page = document.querySelector("#app > .page"); noterPage("jour");
     addEventListener("pagehide", garder); document.addEventListener("visibilitychange", garder); Socle.dom.ajouterNettoyage(arreter);
@@ -335,7 +335,7 @@
     const c = Remomy.config();
     document.body.removeAttribute("data-fin");
     Remomy.ecranPartie({ n: c.n, colonnes: c.grille[0], lignes: c.grille[1], animation: c.animation,
-      surFin: r => { document.body.setAttribute("data-fin", JSON.stringify(r)); Remomy.enregistrerPartie(r); resultats(r); },
+      surTermine: r => { document.body.setAttribute("data-fin", JSON.stringify(r)); Remomy.enregistrerPartie(r); }, surFin: resultats,
       surQuitter: menuSolo });
     noterPage("menuSolo");
   }

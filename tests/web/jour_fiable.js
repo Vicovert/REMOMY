@@ -19,7 +19,7 @@ const { preparer, sleep, MALMENER } = require("../robots");
     for (const [a, b] of P) await T.retourner(A, a, b);
     await T.attendre(A, () => document.querySelectorAll('.carte[data-etat="trouvee"]').length === 16, "tout est trouvé"); await recharger(A);
     await T.attendreEtat(s => s.remomy.jour[d][A.uid].e === 1, "résultat parti à la réouverture"); await T.attendre(A, () => /Fait : 1 erreur/.test(document.querySelector(".carte-menu.mdj .s").textContent), "la carte le dit");
-    assert.deepStrictEqual([(await cfg(A)).jours, (await remomy()).series[A.uid].j], [[d], 1], "jour compté dans la série");
+    await T.attendreEtat(s => s.remomy.series[A.uid].j === 1, "jour compté dans la série"); assert.deepStrictEqual((await cfg(A)).jours, [d]);
     await T.attendreEtat(s => !(s.remomy.encours || {})[A.uid], "partie en cours effacée");
   });
   T.bloc("dernier coup joué ailleurs", async () => {   // l'autre appareil retrouve une partie où tout est déjà trouvé : elle se termine aussitôt

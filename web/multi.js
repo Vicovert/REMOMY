@@ -115,7 +115,7 @@
           serveur = M.verifierHote(d).serveur; lobby.maj(); joueurs = d.players || {};
           retenirNoms(); integrer((d.partie && d.partie.log) || {});
           M.score = pm.points[moi] || 0;
-          if (pm.fin() && !finie) { finie = true; majBarre(); setTimeout(() => { if (gen === M.gen) resultats(pm, noms, ordre); }, 1400); return; }
+          if (pm.fin() && !finie) { finie = true; majBarre(); compter(pm); setTimeout(() => { if (gen === M.gen) resultats(pm, noms, ordre); }, 1400); return; }
           majBarre(); verifierEcheance();
         }
         await M.attendre(400, 60);
@@ -123,10 +123,15 @@
     })();
   }
 
+  // partie dans les statistiques du joueur, dès qu'elle est finie (une fois par partie)
+  function compter(pm) {
+    const M = S(), cl = pm.classement(), moi = cl.find(x => x.uid === FB.uid);
+    if (moi && !M.spectateur) Remomy.enregistrerPartie({ mode: "multi", date: Date.now(), rang: moi.rang, joueurs: cl.length, points: moi.points, series: pm.p.s.seriesTotal }, `${M.lobby}:${(M.reglages || {}).graine || 0}`);
+  }
+
   /* ---- résultats : classement (égalité possible), rejouer dans le même salon ou quitter */
   function resultats(pm, noms, ordre) {
-    const M = S(), cl = pm.classement(), moi = cl.find(x => x.uid === FB.uid);
-    if (moi && !M.spectateur) Remomy.enregistrerPartie({ mode: "multi", date: Date.now(), rang: moi.rang, joueurs: cl.length, points: moi.points, series: pm.p.s.seriesTotal }, `${M.lobby}:${(M.reglages || {}).graine || 0}`);  // une fois par partie
+    const M = S(), cl = pm.classement();
     M.resultats({ classement: cl.map(x => ({ uid: x.uid, nom: noms[x.uid] || "?", points: x.points })), unite: "pt",
       entete: h("div.t2", { style: { fontSize: "17px", marginBottom: "6px" } }, `${pm.p.s.seriesTotal} séries trouvées`) });
   }

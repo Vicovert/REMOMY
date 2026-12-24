@@ -58,6 +58,16 @@ const { preparer, sleep } = require("../robots");
     await T.attendre(B, () => !!document.querySelector(".mj-barre"), "partie reprise"); await T.attendre(B, u => /Kim/.test(document.querySelector(`.mj-j[data-uid="${u}"]`).textContent), "Kim, pas « ? »", 4000, C.uid);
   });
 
+  // ---- partie terminée, page fermée aussitôt (avant l'écran des résultats) : elle compte dans les statistiques, une seule fois ; de même en solo
+  T.bloc("partie finie, page fermée", async () => {
+    const [A, B] = await Promise.all([T.joueur("Nat", { compte: false }), T.joueur("Oli", { compte: false })]), parties = p => p.evaluate(() => JSON.parse(localStorage.remomy_stats || '{"parties":[]}').parties);
+    await solo(A); await A.evaluate(() => { Remomy.lancerPartie(); }); const P = await T.paires(A); for (const s of P) for (const i of s) await T.clic(A, i); await A.reload({ waitUntil: "load" });
+    assert.strictEqual((await parties(A)).length, 1, "solo : partie comptée");
+    await T.salon(A, B); await T.partie(A, B); for (const s of await paires(A)) for (const i of s) await T.retourner(A, i);
+    await T.attendre(B, () => REMOMY_MULTI.pm.fin(), "partie finie chez B"); await B.reload({ waitUntil: "load" }); const l = await parties(B); assert.deepStrictEqual(l.map(x => [x.mode, x.points]), [["multi", 0]], "multijoueur : partie comptée");
+    await T.attendre(A, () => !!document.querySelector(".podium"), "résultats"); assert.strictEqual((await parties(A)).filter(x => x.mode === "multi").length, 1, "une seule fois");
+  });
+
   // ---- la bulle du chat ne cache aucune carte, quels que soient le téléphone (droit ou couché) et la grille
   T.bloc("bulle de chat", async () => {
     const [A, B] = await Promise.all([T.joueur("Lou", { compte: false }), T.joueur("Max", { compte: false })]), caches = [];

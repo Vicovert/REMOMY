@@ -1,8 +1,9 @@
 /* REMOMY — affichage de la grille : cartes qui se retournent, mélange visuel, chronomètre.
-   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() })
-   Mémoire du jour : jour = { ordre, rythmeMs, reprise?, avantCoup(etat), surTermine(resultat), demanderAbandon() } : cartes montrées une à une, 2 au plus ; le chrono part au
+   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surTermine(resultat), surFin(resultat), surQuitter() }) ; surTermine : dès la dernière série trouvée (la page
+   peut se fermer pendant l'animation) ; surFin : après l'animation.
+   Mémoire du jour : jour = { ordre, rythmeMs, reprise?, avantCoup(etat), demanderAbandon() } : cartes montrées une à une, 2 au plus ; le chrono part au
    premier retournement. etat = { k (étape de mémorisation), coups (cartes retournées, dans l'ordre), ecoule (ms) }. Rien n'est montré avant l'accord du serveur : avantCoup → vrai,
-   faux (pas de réseau) ou null (partie arrêtée). surTermine : dès la dernière paire (surFin vient après l'animation). L'écran remplit jour.api = { etat() }.
+   faux (pas de réseau) ou null (partie arrêtée). L'écran remplit jour.api = { etat() }.
    Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
    l'écran remplit multi.api = { partie, afficher(), signaler(suite), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
@@ -21,7 +22,7 @@
     return cases.map(col => libres.get(col).shift());
   }
 
-  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter, cases: imposees, partie: imposee, multi, jour }) {
+  function ecranPartie({ n, colonnes, lignes, animation, hasard, surTermine, surFin, surQuitter, cases: imposees, partie: imposee, multi, jour }) {
     const params = new URLSearchParams(location.search), test = params.get("test") === "1";
     const rapide = test && params.get("rapide") === "1", k = rapide ? 0.1 : 1;
     const ms = v => Math.round(v * k);
@@ -55,7 +56,7 @@
 
     const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
     const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
-    const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
+    const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => fini ? surQuitter() : Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : jour ? "Accueil" : "Solo");
     if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
     const elMsg = h("div.jeu-msg.cache", {});   // Mémoire du jour et multijoueur, sans réseau
@@ -100,7 +101,7 @@
     function terminer() {
       tempsMs = ecoule(); fini = true; clearInterval(horloge); majChrono();
       const r = { tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString(), ...(jour ? { suite: partie.suite.join("") } : {}) };
-      if (jour) jour.surTermine(r);   // tout de suite : la page peut se fermer pendant l'animation
+      if (surTermine) surTermine(r);
       attendre(() => surFin(r), ms(RETOURNEMENT_MS) + 300);
     }
 
