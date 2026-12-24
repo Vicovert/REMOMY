@@ -1,5 +1,6 @@
 # Leçons apprises
 
+- 24/12/2026 : tous les jeux sont à la même adresse (`vicovert.github.io`) : `caches`, `localStorage` et `sessionStorage` sont communs. Toujours préfixer par `remomy` et ne supprimer que les siens.
 - 24/12/2026 : une coupure de réseau n'est pas une réponse : ne jamais conclure « absent », « refusé » ou « zéro » quand le serveur n'a pas répondu (`Socle.FB.req` : `statut` 0). La moitié des bugs de la passe 2.5 venait de là.
 - 24/12/2026 : service worker : servir depuis son cache seulement les fichiers de sa propre version (`?v=`), et remplir ce cache avec `cache: "reload"` (GitHub Pages garde les fichiers 10 min dans le navigateur).
 - 24/12/2026 : enregistrer un résultat au moment où il est acquis, pas après l'animation de fin : la page peut se fermer entre les deux.

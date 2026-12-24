@@ -23,15 +23,16 @@ const FICHIERS = __FICHIERS__;
 importScripts("socle/sw_notifs.js?v=" + VERSION);  // notifications du socle (affichage, notification touchée)
 // cache « reload » : fichiers pris sur le site, jamais dans le cache du navigateur (10 min sur GitHub Pages : il rendrait ceux de la version d'avant)
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+// seulement les anciens caches de RÉMOMY : SMOUT est à la même adresse, ses fichiers hors ligne sont dans la même liste
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("remomy-") && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.endsWith("/version.json")) return;  // le numéro de version : toujours en ligne
   // pages : réseau d'abord (dernière version), cache si hors connexion ; fichiers : cache d'abord, sauf ceux d'une autre version (?v=…), demandés par
   // une page plus récente que ce cache : ils viennent du site, sinon la nouvelle page tournerait avec l'ancien code
-  const v = u.searchParams.get("v"), garde = () => caches.match(e.request, { ignoreSearch: true });
-  e.respondWith(e.request.mode === "navigate" ? fetch(u.href, { cache: "no-cache" }).catch(() => caches.match("./"))
-    : v && v !== VERSION ? fetch(e.request).catch(garde) : garde().then(r => r || fetch(e.request)));
+  const v = u.searchParams.get("v"), garde = (q = e.request) => caches.match(q, { ignoreSearch: true, cacheName: CACHE });
+  e.respondWith(e.request.mode === "navigate" ? fetch(u.href, { cache: "no-cache" }).catch(() => garde("./"))
+    : v && v !== VERSION ? fetch(e.request).catch(() => garde()) : garde().then(r => r || fetch(e.request)));
 });
 """
 

@@ -425,12 +425,8 @@
     if (!derniere || proposee || window.majEnAttente || !Socle.enAccueil || document.querySelector(".voile:not(.cache)")) return;
     proposee = true;
     const oui = await dialogue("Mise à jour", `La version ${derniere} est disponible (tu as la ${VERSION}).`, [["Plus tard", false, "discret"], ["Mettre à jour", true]]);
-    sessionStorage.setItem("sw_recharge", "1");   // « Plus tard » : pas de rechargement automatique pendant cette visite non plus
-    if (oui) {
-      try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await Promise.race([r.update(), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
-      try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
-      location.replace(location.pathname + "?maj=" + Date.now());
-    }
+    sessionStorage.setItem("remomy_recharge", "1");   // « Plus tard » : pas de rechargement automatique pendant cette visite non plus
+    if (oui) location.replace(location.pathname + "?maj=" + Date.now());   // rien à effacer : page et fichiers de la nouvelle version viennent du site (voir sw.js, construire_site.py)
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(); });
 

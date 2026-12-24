@@ -1,5 +1,6 @@
 // Mise à jour de l'appli installée : deux versions du site publiées l'une après l'autre (serveur avec cache de 10 min, comme GitHub Pages).
 // La page et son code sont toujours de la même version, rien ne se recharge pendant qu'on s'en sert, et la nouvelle version s'ouvre hors connexion.
+// Les jeux sont publiés à la même adresse (vicovert.github.io) : ils voient les caches les uns des autres, RÉMOMY ne touche qu'aux siens.
 const http = require("http"), fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
 const puppeteer = require("puppeteer-core"), assert = require("node:assert");
 const RACINE = path.resolve(__dirname, "../.."), SOCLE = path.resolve(process.env.SOCLE_DIR || path.join(RACINE, "../socle_jeux")), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -30,15 +31,17 @@ self.addEventListener("fetch", e => { if (e.request.url.includes("version.json")
     const T = { S, p, URL, charges: () => charges, versions: () => p.evaluate(() => [VERSION_APP, globalThis.MARQUE]),
       attendre: async (f, msg, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(f).catch(() => false)) return; await sleep(50); } throw new Error("délai dépassé : " + msg + " / " + (await p.evaluate(() => document.body.innerText.slice(0, 160).replace(/\n+/g, " / ")).catch(() => "?"))); },
       couper: () => new Promise(r => { srv.close(r); srv.closeAllConnections(); }),   // plus de réseau du tout (setOfflineMode ne coupe pas celui du service worker)
-      ouvrir: () => p.goto(URL, { waitUntil: "load" }), relais: v => T.attendre(`caches.keys().then(l => l.length === 1 && l[0].includes("${v}"))`, "relais du service worker " + v),
-      installer: async () => { await T.ouvrir(); await p.evaluate(() => navigator.serviceWorker.ready); await T.attendre(() => !!navigator.serviceWorker.controller, "service worker actif"); await sleep(300); await T.ouvrir(); assert.deepStrictEqual(await T.versions(), ["8.1", "8.1"]); await sleep(300); } };
+      ouvrir: () => p.goto(URL, { waitUntil: "load" }), relais: v => T.attendre(`caches.keys().then(l => (l = l.filter(n => n.startsWith("remomy-")), l.length === 1 && l[0].includes("${v}")))`, "relais du service worker " + v),
+      installer: async () => { await T.ouvrir(); await p.evaluate(() => navigator.serviceWorker.ready); await T.attendre(() => !!navigator.serviceWorker.controller, "service worker actif"); await sleep(300); await T.ouvrir(); assert.deepStrictEqual(await T.versions(), ["8.1", "8.1"]); await sleep(300);
+        await p.evaluate(async () => { await (await caches.open("smout-11.26-abc")).put("/SMOUT/", new Response("SMOUT")); sessionStorage.setItem("sw_recharge", "1"); }); },   // SMOUT ouvert (et mis à jour) dans le même onglet
+      smoutGarde: async () => assert.strictEqual(await p.evaluate(() => caches.open("smout-11.26-abc").then(c => c.match("/SMOUT/")).then(r => r ? r.text() : "effacé")), "SMOUT", "fichiers hors ligne de SMOUT gardés") };
     try { await f(T); } catch (e) { rates.push(`${nom}\n   ${e.message.split("\n").slice(0, 8).join("\n   ")}`); } finally { srv.close(); srv.closeAllConnections(); }
   }
   await Promise.all([
     cas("ouverture après une mise à jour", async T => {
       await T.installer(); T.S.version = "8.2"; const n = T.charges(); await T.ouvrir(); assert.deepStrictEqual(await T.versions(), ["8.2", "8.2"], "page et code de la nouvelle version, tout de suite");
       await T.p.evaluate(() => Remomy.menuSolo()); await T.relais("8.2"); await sleep(1200);
-      assert.deepStrictEqual([T.charges() - n, await T.p.evaluate(() => /Paramètres/.test(document.body.innerText))], [1, true], "aucun rechargement : on reste où l'on est");
+      assert.deepStrictEqual([T.charges() - n, await T.p.evaluate(() => /Paramètres/.test(document.body.innerText))], [1, true], "aucun rechargement : on reste où l'on est"); await T.smoutGarde();
       await T.p.evaluate(() => { addEventListener("pagehide", () => sessionStorage.removeItem("remomy_page")); }); await T.couper(); await T.ouvrir(); assert.deepStrictEqual(await T.versions(), ["8.2", "8.2"], "hors connexion : la nouvelle version entière");
     }),
     cas("coupure avant que la nouvelle version soit gardée", async T => {
@@ -52,7 +55,12 @@ self.addEventListener("fetch", e => { if (e.request.url.includes("version.json")
     cas("mise à jour proposée au retour à l'accueil", async T => {
       await T.installer(); await T.p.evaluate(() => Remomy.menuSolo()); T.S.swFige = true; T.S.version = "8.2"; await T.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await sleep(1800); assert.ok(!(await T.p.$(".dialogue")), "pas sur une autre page");
       await T.p.evaluate(() => Socle.accueil()); await T.attendre(() => /La version 8\.2 est disponible \(tu as la 8\.1\)/.test((document.querySelector(".dialogue") || {}).innerText || ""), "proposée à l'accueil");
-      await T.p.evaluate(() => [...document.querySelectorAll(".dialogue button")].find(x => x.textContent.trim() === "Mettre à jour").click()); await T.attendre(() => VERSION_APP === "8.2" && MARQUE === "8.2" && Socle.enAccueil, "nouvelle version chargée");
+      await T.p.evaluate(() => [...document.querySelectorAll(".dialogue button")].find(x => x.textContent.trim() === "Mettre à jour").click()); await T.attendre(() => VERSION_APP === "8.2" && MARQUE === "8.2" && Socle.enAccueil, "nouvelle version chargée"); await T.smoutGarde();
+    }),
+    cas("« Mettre à jour » puis hors connexion", async T => {   // le nouveau service worker est déjà là quand on appuie : ce qu'il vient de garder reste
+      await T.installer(); T.S.version = "8.2"; await T.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await T.attendre(() => !!document.querySelector(".dialogue"), "proposée");
+      await T.p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update())); await T.relais("8.2"); await T.p.evaluate(() => [...document.querySelectorAll(".dialogue button")].find(x => x.textContent.trim() === "Mettre à jour").click());
+      await T.attendre(() => VERSION_APP === "8.2" && MARQUE === "8.2", "nouvelle version chargée"); await sleep(600); await T.couper(); await T.ouvrir(); assert.deepStrictEqual(await T.versions(), ["8.2", "8.2"], "s'ouvre hors connexion juste après la mise à jour"); await T.smoutGarde();
     }),
     cas("« Plus tard »", async T => {   // le choix est respecté : pas de rechargement pendant cette visite
       await T.installer(); T.S.swFige = true; T.S.version = "8.2"; await T.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await T.attendre(() => !!document.querySelector(".dialogue"), "proposée"); const n = T.charges();
@@ -65,5 +73,5 @@ self.addEventListener("fetch", e => { if (e.request.url.includes("version.json")
   ]);
   await b.close(); fs.rmSync(TMP, { recursive: true, force: true });
   if (rates.length) { console.error(`mise à jour : ÉCHEC (${rates.length})\n` + rates.join("\n")); process.exit(1); }
-  console.log("mise à jour : OK (6 cas)"); process.exit(0);
+  console.log("mise à jour : OK (7 cas)"); process.exit(0);
 })().catch(e => { console.error("mise à jour : ÉCHEC", e); process.exit(1); });
