@@ -164,7 +164,7 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 - `web/` : le site. `logique.js` (règles pures), `grille.js` (affichage, animations), `remomy.js` (menus, réglages,
   résultats, statistiques), `remomy.css`, `index.html`.
 - `outils/construire_site.py <sortie> [--socle <dossier>]` : copie `web/`, construit le socle dans `<sortie>/socle/`,
-  écrit `version.json`, ajoute `?v=<version>` aux liens.
+  écrit `version.json`, ajoute `?v=<version>` aux liens (le service worker ne sert depuis son cache que les fichiers de sa version).
 - `socle.lock` : commit du dépôt `SOCLE_JEUX` utilisé par ce jeu (socle 1.20 : sans invitation aux notifications, `896ad12`). On ne le change qu'après avoir poussé le socle.
 - `VERSION` : numéro de version (règle C1).
 - Multijoueur (1.7) : `web/multi.js` (panneau de réglages du salon, partie, résultats ; salons = `Socle.Salons` du socle),
@@ -176,6 +176,8 @@ Dépôt : Vicovert/REMOMY. **Toujours répondre en français.**
 
 ## Tests
 - Local, un seul groupe à la fois : `SOCLE_DIR=/home/user/socle_jeux tests/lancer.sh logique|web|themes`.
+- `tests/robots.js` : outils communs (faux serveur, joueurs, réseau malmené, horloge) ; `BLOC="…"` ne lance qu'un bloc. Cas difficiles :
+  `jour_fiable.js`, `multi_fiable.js` ; mises à jour de l'appli : `maj.js`.
 - CI : workflow « Tests » (3 jobs parallèles) au push de `travail-*`. Le socle est pris au commit de `socle.lock`.
 - Mode test des pages : `?test=1&graine=<n>&rapide=1` ; accès direct à une partie : `&c=3&l=4&n=2&anim=0`.
 

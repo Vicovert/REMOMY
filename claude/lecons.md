@@ -1,5 +1,9 @@
 # Leçons apprises
 
+- 24/12/2026 : une coupure de réseau n'est pas une réponse : ne jamais conclure « absent », « refusé » ou « zéro » quand le serveur n'a pas répondu (`Socle.FB.req` : `statut` 0). La moitié des bugs de la passe 2.5 venait de là.
+- 24/12/2026 : service worker : servir depuis son cache seulement les fichiers de sa propre version (`?v=`), et remplir ce cache avec `cache: "reload"` (GitHub Pages garde les fichiers 10 min dans le navigateur).
+- 24/12/2026 : enregistrer un résultat au moment où il est acquis, pas après l'animation de fin : la page peut se fermer entre les deux.
+- 24/12/2026 : dans un test, `setOfflineMode` ne coupe pas le réseau du service worker : arrêter le serveur du test.
 - `socle.lock` est un JSON `{"commit": "<sha>", "version": "X.Y"}` (lu par les workflows et construire_site.py) : ne jamais l'écraser avec un simple `git rev-parse HEAD` (le CI prenait alors silencieusement le socle `main` à la place du commit verrouillé). Après un changement du socle, régénérer aussi `database.rules.json` (`SOCLE_DIR=… python3 outils/regles.py`).
 - 08/12/2026 : en multijoueur, ne jamais faire passer le tour dès qu'un joueur disparaît de la liste : un rechargement de page le retire un instant (pagehide) ; laisser un délai (5 s) avant de le juger absent.
 - 08/12/2026 : dans p.evaluate de puppeteer, une fonction ne garde pas les variables extérieures (closure non transmise) : passer les valeurs en argument ou écrire des fonctions avec des littéraux.
