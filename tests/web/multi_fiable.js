@@ -57,5 +57,21 @@ const { preparer, sleep } = require("../robots");
     await B.reload({ waitUntil: "load" }); await T.menu(B, "Multijoueur"); await T.attendre(B, () => !!document.querySelector(".reprise button"), "Reprendre"); await B.evaluate(() => { [...document.querySelectorAll(".reprise button")].find(b => /Reprendre/.test(b.textContent)).click(); });
     await T.attendre(B, () => !!document.querySelector(".mj-barre"), "partie reprise"); await T.attendre(B, u => /Kim/.test(document.querySelector(`.mj-j[data-uid="${u}"]`).textContent), "Kim, pas « ? »", 4000, C.uid);
   });
+
+  // ---- la bulle du chat ne cache aucune carte, quels que soient le téléphone (droit ou couché) et la grille
+  T.bloc("bulle de chat", async () => {
+    const [A, B] = await Promise.all([T.joueur("Lou", { compte: false }), T.joueur("Max", { compte: false })]), caches = [];
+    for (const [n, g] of [[2, [4, 4]], [2, [6, 4]], [3, [6, 6]], [4, [4, 5]], [4, [6, 8]]]) {
+      await A.evaluate((n, g) => Socle.configJeu("remomy").maj({ n, grille: g, grilles: { [n]: g } }), n, g); await T.salon(A, B); await T.partie(A, B); await T.attendre(A, () => !!document.querySelector(".chat-bouton"), "bulle");
+      for (const [width, height] of [[390, 844], [375, 667], [360, 640], [320, 568], [667, 375], [844, 390], [768, 1024]]) {
+        await A.setViewport({ width, height }); await sleep(120);
+        const r = await A.evaluate(() => { const r = document.querySelector(".chat-bouton").getBoundingClientRect(); return { visible: r.width > 0, sous: [...document.querySelectorAll(".carte")].filter(e => { const q = e.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }).length, taille: Math.round(document.querySelector(".carte").getBoundingClientRect().width), deborde: [...document.querySelectorAll(".page-jeu button, .mj-barre")].filter(e => e.offsetParent && !e.closest(".mj-joueurs") && !e.closest(".jeu-grille") && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.getAttribute("aria-label") || e.className) }; });
+        if (r.deborde.length) caches.push(`${width}×${height} : hors de l'écran : ${r.deborde.join(", ")}`);
+        assert.ok(r.visible, "bulle visible"); if (r.sous || r.taille < 22) caches.push(`${width}×${height}, grille ${g.join("×")} : ${r.sous} carte(s) cachée(s), cartes de ${r.taille} px`);
+      }
+      for (const p of [A, B]) await p.evaluate(async () => { await Socle.Salons.quitter(); Socle.accueil(); });
+    }
+    assert.deepStrictEqual(caches, []);
+  });
   await T.lancer();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -66,7 +66,7 @@
       haut,
       multi ? multi.barre : h("div.jeu-barre", {}, elChrono, elStats),
       elMsg, zone, abandon);
-    page.classList.add("page-jeu");
+    page.classList.add("page-jeu"); if (multi) page.classList.add("page-multi");
     Socle.enJeu = true; Socle.quitterJeu = demanderQuitter;   // le retour du téléphone passe par la même confirmation
     if (rapide) page.style.setProperty("--t-ret", ms(RETOURNEMENT_MS) + "ms"); else page.style.setProperty("--t-ret", RETOURNEMENT_MS + "ms");
 
