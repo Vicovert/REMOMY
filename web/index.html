@@ -24,9 +24,19 @@
 <script src="remomy.js"></script>
 <script>Remomy.demarrer();
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  // une nouvelle version prend le relais : rechargement unique, sauf en pleine partie
+  // une nouvelle version prend le relais. Page et code déjà de cette version (cas normal) : rien à faire ; sinon la page se recharge, une seule fois,
+  // quand le joueur est sur l'accueil sans fenêtre ouverte (comme SMOUT : jamais sous ses doigts)
   const avait = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (avait && !Socle.enJeu && !sessionStorage.getItem("sw_recharge")) { sessionStorage.setItem("sw_recharge", "1"); location.reload(); } });
+  const enLigne = () => fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(x => x.version).catch(() => VERSION_APP);
+  const recharger = () => {
+    if (sessionStorage.getItem("remomy_recharge")) return;
+    window.majEnAttente = true;   // la mise à jour ne se propose plus : elle est déjà là
+    if (!Socle.enAccueil || document.querySelector(".voile:not(.cache)")) return void setTimeout(recharger, 500);
+    sessionStorage.setItem("remomy_recharge", "1"); location.reload();
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", async () => {
+    if (avait && (window.CODE_APP !== VERSION_APP || (await enLigne()) !== VERSION_APP)) recharger();
+  });
   navigator.serviceWorker.register("sw.js").then(r => { r.update().catch(() => {}); }).catch(() => {});
 }
 </script>

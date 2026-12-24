@@ -100,9 +100,23 @@ test("partie du jour en cours : lue et écrite par son joueur seulement, plus é
   assert.ok(!b.peutLire("B", ["remomy", "encours", "A"]) && b.peutLire("A", ["remomy", "encours", "A"]));
   assert.ok(!ok(b, "A", "remomy/encours/A", { ...E, x: 1 }), "champ inconnu");
   assert.ok(!ok(b, "A", "remomy/encours/A", { ...E, d: "hier" }), "date invalide");
+  // partie interminable (un enfant qui appuie au hasard) : 600 cartes retournées restent acceptées, pas un texte sans fin
+  assert.ok(ok(b, "A", "remomy/encours/A", { ...E, c: Array(600).fill(12).join(",") })); assert.ok(!ok(b, "A", "remomy/encours/A", { ...E, c: Array(900).fill(12).join(",") }));
   assert.ok(ok(b, "A", "remomy/jour/2026-12-16/A", { e: 2, t: 50, n: "A" }));
   assert.ok(!ok(b, "A", "remomy/encours/A", E), "résultat déjà écrit : plus de partie en cours");
   assert.ok(ok(b, "A", "remomy/encours/A", null), "mais on peut l'effacer");
+});
+
+test("partie du jour en cours sur deux appareils : seul celui qui a la main écrit ; la prendre part du dernier état connu", () => {
+  const b = base(), E = (i, c, plus = {}) => ({ d: "2026-12-16", k: 17, c, e: 12000, i, ...plus }), W = v => ok(b, "A", "remomy/encours/A", v);
+  assert.ok(W(E("tel", "3,5"))); assert.ok(W(E("tel", "3,5,7")), "l'appareil en jeu continue");
+  assert.ok(!W(E("pc", "3,5,7")), "un autre appareil n'écrit pas sans prendre la main");
+  assert.ok(!W(E("pc", "3,5", { p: "tel" })), "il a lu un état dépassé : il relit d'abord");
+  assert.ok(W(E("pc", "3,5,7", { p: "tel" })), "prise de main"); assert.ok(W(E("pc", "3,5,7,9")), "puis il joue");
+  assert.ok(!W(E("tel", "3,5,7")), "l'ancien appareil, réveillé, n'efface plus rien");
+  assert.ok(!W(E("tel", "3,5,7,9", { p: "vieux" })), "ni avec une ancienne main");
+  assert.ok(ok(b, "A", "remomy/encours/A", { ...E("tel", ""), d: "2026-12-17" }), "un autre jour : nouvelle partie");
+  assert.ok(!ok(b, "A", "remomy/encours/A", { ...E("tel", "", { p: "x".repeat(41) }), d: "2026-12-17" }), "format");
 });
 
 test("grille du jour : écrite une fois par son joueur, lue par lui et par ses amis qui ont fini le même jour", () => {

@@ -18,18 +18,21 @@ def trouver_socle(arg):
     return d
 
 SW = """// Généré par outils/construire_site.py : met le jeu en cache pour qu'il s'ouvre sans connexion (appli installable).
-const CACHE = "__CACHE__";
+const CACHE = "__CACHE__", VERSION = "__VERSION__";
 const FICHIERS = __FICHIERS__;
-importScripts("socle/sw_notifs.js");  // notifications du socle (affichage, notification touchée)
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+importScripts("socle/sw_notifs.js?v=" + VERSION);  // notifications du socle (affichage, notification touchée)
+// cache « reload » : fichiers pris sur le site, jamais dans le cache du navigateur (10 min sur GitHub Pages : il rendrait ceux de la version d'avant)
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
+// seulement les anciens caches de RÉMOMY : SMOUT est à la même adresse, ses fichiers hors ligne sont dans la même liste
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("remomy-") && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.endsWith("/version.json")) return;  // le numéro de version : toujours en ligne
-  // pages : réseau d'abord (dernière version), cache si hors connexion ; fichiers : cache d'abord
-  e.respondWith(e.request.mode === "navigate"
-    ? fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put("./", c)); return r; }).catch(() => caches.match("./"))
-    : caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  // pages : réseau d'abord (dernière version), cache si hors connexion ; fichiers : cache d'abord, sauf ceux d'une autre version (?v=…), demandés par
+  // une page plus récente que ce cache : ils viennent du site, sinon la nouvelle page tournerait avec l'ancien code
+  const v = u.searchParams.get("v"), garde = (q = e.request) => caches.match(q, { ignoreSearch: true, cacheName: CACHE });
+  e.respondWith(e.request.mode === "navigate" ? fetch(u.href, { cache: "no-cache" }).catch(() => garde("./"))
+    : v && v !== VERSION ? fetch(e.request).catch(() => garde()) : garde().then(r => r || fetch(e.request)));
 });
 """
 
@@ -43,7 +46,7 @@ def ecrire_sw(sortie, version):
             fichiers.append(chemin); empreinte.update(chemin.encode()); empreinte.update(open(os.path.join(d, f), "rb").read())
     cache = f"remomy-{version}-{empreinte.hexdigest()[:10]}"
     liste = ["./"] + [x for x in fichiers if x != "index.html"]
-    open(os.path.join(sortie, "sw.js"), "w", encoding="utf-8").write(SW.replace("__CACHE__", cache).replace("__FICHIERS__", json.dumps(liste)))
+    open(os.path.join(sortie, "sw.js"), "w", encoding="utf-8").write(SW.replace("__CACHE__", cache).replace("__VERSION__", version).replace("__FICHIERS__", json.dumps(liste)))
 
 def main():
     a = sys.argv[1:]
@@ -61,6 +64,8 @@ def main():
     html = re.sub(r'((?:src|href)="(?!https?:|data:)[^"?]+\.(?:js|css))"', lambda m: m.group(1) + "?v=" + version + '"', html)
     html = html.replace("__VERSION__", version)
     open(p, "w", encoding="utf-8").write(html)
+    # version du code chargé : comparée à celle de la page (index.html) quand un nouveau service worker prend le relais
+    open(os.path.join(sortie, "remomy.js"), "a", encoding="utf-8").write(f'\nwindow.CODE_APP = "{version}";\n')
     ecrire_sw(sortie, version)
     print("site construit dans", sortie, "(version " + version + ")")
 

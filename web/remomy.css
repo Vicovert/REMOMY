@@ -7,6 +7,8 @@
 .jeu-stats div { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--texte2); }
 .jeu-stats b { display: block; font-family: var(--f-chiffres); font-size: 20px; color: var(--texte); letter-spacing: 0; }
 .jeu-zone { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 12px 16px 16px; }
+@media (max-width: 350px) { .page-multi .zm-pct { display: none; } }   /* « Quitter », « Lobby » et − + : le + sortait de l'écran */
+@media (max-width: 700px) and (orientation: portrait) { .page-multi .jeu-zone { padding-bottom: 68px; } }   /* place de la bulle du chat (46 px, à 14 px du bas) : elle cachait la dernière carte */
 .jeu-grille { position: relative; flex: none; margin: auto; }
 .carte { position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; border-radius: 18%; -webkit-tap-highlight-color: transparent; }
 .carte-int { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--t-ret, 300ms) ease; }

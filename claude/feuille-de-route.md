@@ -2,6 +2,20 @@
 
 Une entrée par version, la plus récente en haut (règle F2 de `CLAUDE.md`).
 
+## 2.5 — 24/12/2026
+Passe globale des bugs de RÉMOMY et du socle (demandée par Victor) : chaque défaut a été reproduit par un test, puis corrigé. Socle 1.21.
+- **Mémoire du jour** :
+  - résultat jamais perdu : page fermée au dernier coup, coupure de réseau, partie de la veille restée hors ligne (`jour_attente`, renvoyé tout seul) ;
+  - deux appareils : un seul a la main (règle `/remomy/encours` : on la prend en citant l'état précédent) ; l'autre s'arrête et le dit ; résultat et grille repris partout ;
+  - mémorisation : chaque étape est accordée par le serveur (couper le réseau puis rouvrir la page ne permet plus de revoir les cartes) ; partie reprise : le chrono repart aussitôt (comme SMOUT) ;
+  - minuit : l'accueil passe à la nouvelle grille ; double appui sur la carte ; parties très longues (plus de 150 cartes retournées) ; statistiques et série sur tous les jours ;
+  - fiche joueur et classement sans réseau : « Hors ligne » ou un message, plus de zéros ni de « ? ».
+- **Multijoueur** : l'hôte relance pendant une mise en veille → on rejoint la bonne partie ; deux cartes touchées vite ne se perdent plus ; coupure pendant son tour : message, puis la carte se retourne au retour du réseau ; plus de « Déconnecté » ni de « ? » au début ; un joueur parti garde son nom ; la bulle du chat ne cache plus la dernière carte sur les petits téléphones.
+- **Mise à jour de l'appli** : la nouvelle page ne tourne plus avec l'ancien code (service worker) ; plus de rechargement pendant qu'on s'en sert ; proposition refaite au retour à l'accueil ; hors connexion, version toujours entière ; les fichiers hors ligne de SMOUT (même adresse) ne sont plus effacés, et RÉMOMY s'ouvre hors connexion juste après « Mettre à jour » (défauts signalés par l'agent SMOUT).
+- Partie solo ou multijoueur comptée dès la dernière série trouvée ; rechargement : retour aussi sur Réglages et Thèmes ; deux appareils d'un même compte : leurs avancements sont réunis.
+- Outils « Débloquer » / « Corriger un jour » : ils effaçaient toutes les statistiques du joueur (ne pas s'en servir avec une version d'avant la 2.5).
+- Tests : `tests/robots.js` (outils communs), `jour_fiable.js`, `multi_fiable.js`, `maj.js`.
+
 ## 2.4 — 20/12/2026
 - Fenêtre « Activer les notifications ? » retirée de l'accueil (demande de Victor : elle revenait malgré « Ne plus me demander ») ; les notifications restent activables dans Réglages. Socle 1.20.
 

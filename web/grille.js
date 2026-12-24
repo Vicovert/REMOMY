@@ -1,8 +1,11 @@
 /* REMOMY — affichage de la grille : cartes qui se retournent, mélange visuel, chronomètre.
-   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surFin(resultat), surQuitter() })
-   Mémoire du jour : jour = { ordre, rythmeMs } (cartes montrées une à une, 2 au plus ; le chrono part au premier retournement ; résultat avec la suite des tours).
+   Remomy.ecranPartie({ n, colonnes, lignes, animation, hasard, surTermine(resultat), surFin(resultat), surQuitter() }) ; surTermine : dès la dernière série trouvée (la page
+   peut se fermer pendant l'animation) ; surFin : après l'animation.
+   Mémoire du jour : jour = { ordre, rythmeMs, reprise?, avantCoup(etat), demanderAbandon() } : cartes montrées une à une, 2 au plus ; le chrono part au
+   premier retournement. etat = { k (étape de mémorisation), coups (cartes retournées, dans l'ordre), ecoule (ms) }. Rien n'est montré avant l'accord du serveur : avantCoup → vrai,
+   faux (pas de réseau) ou null (partie arrêtée). L'écran remplit jour.api = { etat() }.
    Multijoueur : cases (tirage commun), partie (celle du joueur en cours), multi : { barre, clic(i), quitter(), pret() } ;
-   l'écran remplit multi.api = { partie, afficher(), remplacer(partie), attendre(f, ms), ms(v) }. */
+   l'écran remplit multi.api = { partie, afficher(), signaler(suite), remplacer(partie), attendre(f, ms), ms(v) }. */
 "use strict";
 (function () {
   const { h, ecran, entete, mmss, icone, bouton, ajouterNettoyage } = Socle.dom;
@@ -19,7 +22,7 @@
     return cases.map(col => libres.get(col).shift());
   }
 
-  function ecranPartie({ n, colonnes, lignes, animation, hasard, surFin, surQuitter, cases: imposees, partie: imposee, multi, jour }) {
+  function ecranPartie({ n, colonnes, lignes, animation, hasard, surTermine, surFin, surQuitter, cases: imposees, partie: imposee, multi, jour }) {
     const params = new URLSearchParams(location.search), test = params.get("test") === "1";
     const rapide = test && params.get("rapide") === "1", k = rapide ? 0.1 : 1;
     const ms = v => Math.round(v * k);
@@ -29,7 +32,7 @@
     const depart = permutationRangee(n, colonnes, lignes, cases);
     const total = cases.length;
 
-    let coups = [], base = 0, kMemo = 0;   // Mémoire du jour : cartes retournées dans l'ordre, temps déjà écoulé avant la reprise, étape de mémorisation
+    let coups = [], base = 0, kMemo = 0;   // Mémoire du jour : cartes retournées dans l'ordre, temps déjà écoulé avant la reprise, dernière étape de mémorisation accordée
     if (jour && jour.reprise) {   // reprise d'une partie quittée : on rejoue les coups déjà faits (la partie est déterministe)
       kMemo = jour.reprise.k || 0; base = jour.reprise.ecoule || 0;
       for (const i of jour.reprise.coups || []) { const r = partie.retourner(i); if (r.action === "rate") partie.recacher(); coups.push(i); }
@@ -53,17 +56,18 @@
 
     const elZoom = h("span.t2.zm-pct", { style: { fontSize: "13px", minWidth: "44px", textAlign: "center" } }, `${Math.round(Remomy.lireZoom() * 100)} %`);
     const zoom = d => { const z = Math.round(Math.max(0.6, Math.min(1.6, Remomy.lireZoom() + d)) * 100) / 100; cfgJeu.maj({ zoom: z }); elZoom.textContent = `${Math.round(z * 100)} %`; disposer(); };
-    const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
+    const demanderQuitter = multi ? multi.quitter : jour ? surQuitter : () => fini ? surQuitter() : Socle.quitterAvecConfirmation("La partie en cours sera perdue.", surQuitter);
     const haut = entete("", demanderQuitter, h("div.ligne", {}, icone("moins", () => zoom(-0.1), false, "Réduire"), elZoom, icone("plus", () => zoom(0.1), false, "Agrandir")), multi ? "Quitter" : jour ? "Accueil" : "Solo");
     if (multi && multi.lobby) haut.firstChild.after(multi.lobby);  // bouton « Lobby » de l'hôte, comme SMOUT
-    const elMsg = h("div.jeu-msg.cache", {}, "Pas de connexion : reviens en ligne pour retourner une carte.");
+    const elMsg = h("div.jeu-msg.cache", {});   // Mémoire du jour et multijoueur, sans réseau
+    const signaler = suite => { if (suite) elMsg.textContent = `Pas de connexion : reviens en ligne pour ${suite}.`; elMsg.classList.toggle("cache", !suite); };
     // « Abandonner » : encadré sous la grille, avec confirmation (comme SMOUT) ; quitter par la flèche garde la partie
     const abandon = jour ? h("div.jeu-abandon", {}, bouton("Abandonner", () => jour.demanderAbandon(), { variante: "discret" })) : null;
     const page = ecran(
       haut,
       multi ? multi.barre : h("div.jeu-barre", {}, elChrono, elStats),
       elMsg, zone, abandon);
-    page.classList.add("page-jeu");
+    page.classList.add("page-jeu"); if (multi) page.classList.add("page-multi");
     Socle.enJeu = true; Socle.quitterJeu = demanderQuitter;   // le retour du téléphone passe par la même confirmation
     if (rapide) page.style.setProperty("--t-ret", ms(RETOURNEMENT_MS) + "ms"); else page.style.setProperty("--t-ret", RETOURNEMENT_MS + "ms");
 
@@ -89,16 +93,23 @@
       });
       elTent.textContent = String(jour ? partie.s.erreurs : partie.s.tentatives); elSeries.textContent = `${partie.s.seriesTrouvees}/${partie.s.seriesTotal}`;
     }
-    const majChrono = () => { elChrono.textContent = mmss(Math.floor((fini ? tempsMs : t0 ? performance.now() - t0 : 0) / 1000)); };
+    const ecoule = () => fini ? tempsMs : Math.round(t0 ? performance.now() - t0 : base);
+    const majChrono = () => { elChrono.textContent = mmss(Math.floor(ecoule() / 1000)); };
     function demarrerChrono() { t0 = performance.now() - base; horloge = setInterval(majChrono, 250); }
-    const ecoule = () => Math.round(t0 ? performance.now() - t0 : base);
-    const progres = () => jour && jour.surProgres && jour.surProgres({ k: kMemo, coups: [...coups], ecoule: ecoule() });
+    const etat = () => ({ k: kMemo, coups: [...coups], ecoule: ecoule() });
+    // toutes les séries sont trouvées
+    function terminer() {
+      tempsMs = ecoule(); fini = true; clearInterval(horloge); majChrono();
+      const r = { tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString(), ...(jour ? { suite: partie.suite.join("") } : {}) };
+      if (surTermine) surTermine(r);
+      attendre(() => surFin(r), ms(RETOURNEMENT_MS) + 300);
+    }
 
     // Mémoire du jour : les clics se traitent un par un, dans l'ordre (chacun attend l'accord du serveur avant de montrer la carte)
     let chaine = Promise.resolve();
     function cliquer(i) {
       if (multi) { if (!anim) multi.clic(i); return; }
-      if (jour) { chaine = chaine.then(() => coup(i)); return; }
+      if (jour) { chaine = chaine.then(() => coup(i)).catch(() => {}); return; }
       coup(i);
     }
     async function coup(i) {
@@ -107,8 +118,9 @@
         if (partie.bloquee || partie.etat(i) !== "cachee") return;
         // anti-triche : la carte n'est montrée qu'une fois le serveur d'accord (sinon on couperait le réseau pour regarder sans conséquence)
         boutons[i].dataset.etat = "levee";   // pré-levée : la carte se soulève tout de suite, de profil ; sa couleur n'apparaît qu'après l'accord du serveur
-        const ok = await jour.avantCoup({ k: kMemo, coups: [...coups, i], ecoule: ecoule() });
-        elMsg.classList.toggle("cache", ok); if (!ok || fini) { if (!fini) afficher(); return; }
+        const ok = await jour.avantCoup({ ...etat(), coups: [...coups, i] });
+        if (ok === null) return;   // partie arrêtée (reprise sur un autre appareil)
+        signaler(ok ? null : "retourner une carte"); if (!ok) { afficher(); return; }
         if (!t0) demarrerChrono();   // le chrono part au premier retournement, après la mémorisation
       }
       const r = partie.retourner(i);
@@ -116,10 +128,7 @@
       if (jour) coups.push(i);
       afficher();
       if (r.action === "rate") attendre(() => { partie.recacher(); afficher(); }, ms(ECHEC_MS));
-      if (r.action === "trouve" && r.fin) {
-        fini = true; tempsMs = Math.round(performance.now() - t0); clearInterval(horloge); majChrono();
-        attendre(() => surFin({ tempsMs, ...partie.stats(), n, colonnes, lignes, animation, v: 2, date: new Date().toISOString(), ...(jour ? { suite: partie.suite.join("") } : {}) }), ms(RETOURNEMENT_MS) + 300);
-      }
+      if (r.action === "trouve" && r.fin) terminer();
     }
 
     // mélange visuel : chaque carte glisse de sa place « rangée » vers sa vraie place, avec un petit désordre au milieu
@@ -134,25 +143,32 @@
     }
     const hasardVisuel = Math.random;   // le désordre visuel n'a aucun effet sur la partie
 
-    // Mémoire du jour : les cartes se montrent une à une (2 au plus en même temps, chacune une seule fois), puis on joue
-    function memoriser() {
+    /* Mémoire du jour : les cartes se montrent une à une (2 au plus en même temps, chacune une seule fois), puis on joue. Chaque étape est enregistrée sur le
+       serveur avant d'être montrée (demandée pendant la précédente : rien à attendre en temps normal). Sans réseau, la suite attend : sinon il suffirait de
+       couper la connexion et de rouvrir la page pour revoir toutes les cartes. */
+    async function memoriser() {
       anim = true; disposer();
-      const total = jour.ordre.length, rythme = ms(jour.rythmeMs || 1200);
-      elChrono.textContent = "Mémorise"; elStats.replaceChildren(h("div", {}, "Carte", elCarte));
-      let k = Math.min(kMemo, total + 1);
-      const etape = () => {
-        kMemo = k; progres();
-        const vis = Remomy.visiblesEtape(jour.ordre, k);
-        boutons.forEach((b, i) => { b.dataset.etat = vis.includes(i) ? "visible" : "cachee"; });
-        elCarte.textContent = `${Math.min(k + 1, total)} / ${total}`;
-        if (k > total) { anim = false; elChrono.textContent = "00:00"; elStats.replaceChildren(h("div", {}, "Erreurs", elTent), h("div", {}, "Séries", elSeries)); afficher(); return; }
-        k++; attendre(etape, rythme);
-      };
-      attendre(etape, ms(600));
+      const total = jour.ordre.length, rythme = ms(jour.rythmeMs || 1200), pause = d => new Promise(r => attendre(r, d));
+      const montrer = vis => boutons.forEach((b, i) => { b.dataset.etat = vis.includes(i) ? "visible" : "cachee"; });
+      const accord = async k => { for (;;) { const ok = await jour.avantCoup({ k, coups: [], ecoule: 0 }); if (ok) kMemo = k; if (ok !== false) return ok; signaler("continuer"); await pause(ms(1000)); } };
+      elChrono.textContent = "Mémorise"; elStats.replaceChildren(h("div", {}, "Carte", elCarte)); await pause(ms(600));
+      for (let k = kMemo; k <= total; k++) {
+        montrer(Remomy.visiblesEtape(jour.ordre, k)); elCarte.textContent = `${Math.min(k + 1, total)} / ${total}`;
+        let recu = false; const suite = accord(k + 1).then(ok => { recu = true; return ok; });
+        await pause(rythme); if (!recu) montrer([]);
+        if (!(await suite)) return;
+        signaler(null);
+      }
+      anim = false; jouer();
+    }
+    // Mémoire du jour, cartes mémorisées : on joue. Partie reprise : le chrono repart aussitôt (sinon on réfléchirait chrono arrêté) ; tout était déjà trouvé : elle se termine
+    function jouer() {
+      elStats.replaceChildren(h("div", {}, "Erreurs", elTent), h("div", {}, "Séries", elSeries)); afficher(); majChrono();
+      if (partie.s.seriesTrouvees === partie.s.seriesTotal) terminer(); else if (coups.length) demarrerChrono();
     }
 
     function lancer() {
-      if (jour && jour.reprise && jour.reprise.k > jour.ordre.length) { disposer(); elChrono.textContent = mmss(Math.floor(base / 1000)); elStats.replaceChildren(h("div", {}, "Erreurs", elTent), h("div", {}, "Séries", elSeries)); afficher(); return; }   // mémorisation déjà terminée : on reprend directement
+      if (jour && kMemo > jour.ordre.length) { anim = false; disposer(); jouer(); return; }
       if (jour) return memoriser();
       disposer();
       const partir = () => { anim = false; afficher(); if (multi) { if (multi.pret) multi.pret(); } else demarrerChrono(); };
@@ -168,7 +184,8 @@
 
     ajouterNettoyage(() => { minuteurs.forEach(clearTimeout); clearInterval(horloge); ro.disconnect(); removeEventListener("resize", disposer); });
     if (test) window.REMOMY_TEST = { cases: [...cases], partie, rapide };
-    if (multi) multi.api = { get partie() { return partie; }, afficher, attendre, ms, remplacer: p => { partie = p; afficher(); }, get anim() { return anim; } };
+    if (jour) jour.api = { etat };
+    if (multi) multi.api = { get partie() { return partie; }, afficher, signaler, attendre, ms, remplacer: p => { partie = p; afficher(); }, get anim() { return anim; } };
     lancer();
   }
 

@@ -232,3 +232,70 @@ test("Mémoire du jour : deux cartes montrées en même temps ne sont jamais de 
     for (let k = 1; k < d.ordre.length; k++) assert.notStrictEqual(d.cases[d.ordre[k]], d.cases[d.ordre[k - 1]], `graine ${g}, étape ${k}`);
   }
 });
+
+/* ---- avancement du jour (remomy_config : jours, jour_hist, jour_resultat, jour_encours, jour_corrections) */
+const jourN = i => new Date(Date.UTC(2026, 11, 20 - i)).toISOString().slice(0, 10);   // jourN(0) = 2026-12-20, jourN(1) = la veille…
+
+test("jour : les jours terminés viennent de la liste et de l'historique, sans limite à 90", () => {
+  const cfg = { jours: Array.from({ length: 120 }, (_, i) => jourN(i + 1)), jour_hist: { [jourN(1)]: [2, 40], [jourN(300)]: [1, 30], [jourN(5)]: [0, 0, 1], bidon: [1, 1] } };
+  const f = R.joursFaits(cfg);
+  assert.strictEqual(f.length, 121, "120 jours + un jour connu par l'historique seul"); assert.strictEqual(f[0], jourN(300), "du plus ancien au plus récent");
+  assert.ok(f.includes(jourN(5)), "un jour de la liste reste terminé"); assert.ok(!f.includes("bidon"));
+  assert.deepStrictEqual(R.joursFaits({}), []); assert.deepStrictEqual(R.joursFaits({ jours: "x", jour_hist: [1] }), []);
+  // un jour de plus : rien ne se perd
+  const n = R.noterJour(cfg, jourN(0), { e: 1, t: 33 }); assert.strictEqual(n.jours.length, 122); assert.deepStrictEqual(n.jour_hist[jourN(0)], [1, 33]);
+  assert.strictEqual(R.joursFaits(n).length, 122);
+  // partie abandonnée : dans l'historique, pas dans les jours terminés
+  const a = R.noterJour(cfg, jourN(0), { e: 0, t: 0, ab: true }); assert.ok(!a.jours.includes(jourN(0))); assert.deepStrictEqual(a.jour_hist[jourN(0)], [0, 0, 1]); assert.ok(!R.joursFaits(a).includes(jourN(0)));
+});
+
+test("jour : meilleure série de jours de suite", () => {
+  assert.strictEqual(R.meilleureSerieJours([]), 0);
+  assert.strictEqual(R.meilleureSerieJours([jourN(0), jourN(1), jourN(3), jourN(4), jourN(5), jourN(5)]), 3);
+  assert.strictEqual(R.meilleureSerieJours(Array.from({ length: 150 }, (_, i) => jourN(i))), 150);
+  assert.strictEqual(R.meilleureSerieJours(["2026-03-28", "2026-03-29", "2026-03-30", "2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27"]), 4, "changements d'heure");
+});
+
+test("jour : deux appareils du même compte, les jours joués s'ajoutent", () => {
+  const D = jourN(0), H = jourN(1), A = jourN(2);
+  const local = { jours: [A, D], jour_hist: { [A]: [1, 40], [D]: [2, 50] }, jour_resultat: { d: D, e: 2, t: 50, suite: "xxoooooooo" }, jour_encours: null };
+  const compte = { jours: [A, H], jour_hist: { [A]: [1, 40], [H]: [0, 30] }, jour_resultat: { d: H, e: 0, t: 30 }, jour_encours: D };
+  const r = R.reunirJours(local, compte, { jour_encours: D });
+  assert.deepStrictEqual(r.jours, [A, H, D]); assert.deepStrictEqual(Object.keys(r.jour_hist), [A, H, D]); assert.strictEqual(r.jour_resultat.d, D, "le résultat le plus récent"); assert.strictEqual(r.jour_encours, null, "partie du jour finie : plus rien en cours");
+  // dans l'autre sens : pareil
+  const s = R.reunirJours(compte, local, { jour_encours: null }); assert.deepStrictEqual([s.jours, s.jour_hist, s.jour_resultat, s.jour_encours], [r.jours, r.jour_hist, r.jour_resultat, null]);
+  // même jour des deux côtés : la grille connue d'un seul est gardée ; deux résultats différents : celui déjà envoyé au serveur
+  assert.deepStrictEqual(R.reunirJours({ jour_resultat: { d: D, e: 2, t: 50, suite: "xxo" } }, { jour_resultat: { d: D, e: 2, t: 50 } }, {}).jour_resultat, { d: D, e: 2, t: 50, suite: "xxo" });
+  const pas = { jour_resultat: { d: D, e: 0, t: 9 }, jour_attente: { [D]: { e: 0, t: 9 } } }, envoye = { jour_resultat: { d: D, e: 2, t: 50 } };
+  assert.strictEqual(R.reunirJours(pas, envoye, {}).jour_resultat.e, 2); assert.strictEqual(R.reunirJours(envoye, pas, {}).jour_resultat.e, 2);
+  // résultats en attente d'envoi : ceux que le socle a réunis, sauf un jour corrigé entre-temps par l'administrateur
+  const att = { [H]: { e: 1, t: 3 }, [D]: { e: 0, t: 9 } };
+  assert.deepStrictEqual(R.reunirJours({}, {}, { jour_attente: att }).jour_attente, att);
+  assert.deepStrictEqual(R.reunirJours({ jour_attente: att }, { jour_corrections: { [D]: 5 } }, { jour_attente: att }).jour_attente, { [H]: { e: 1, t: 3 } });
+  // rien nulle part
+  assert.deepStrictEqual(R.reunirJours({}, {}, {}), { jours: null, jour_hist: null, jour_resultat: null, jour_encours: null, jour_attente: null, jour_corrections: null });
+});
+
+test("jour : un jour débloqué ou corrigé par l'administrateur l'emporte sur la copie de l'appareil, une seule fois", () => {
+  const D = jourN(0), H = jourN(1);
+  const local = { jours: [H, D], jour_hist: { [H]: [1, 40], [D]: [2, 50] }, jour_resultat: { d: D, e: 2, t: 50 } };
+  const compte = { jours: [H], jour_hist: { [H]: [1, 40] }, jour_corrections: { [D]: 1000 } };   // débloqué
+  const r = R.reunirJours(local, compte, {});
+  assert.deepStrictEqual([r.jours, Object.keys(r.jour_hist), r.jour_resultat, r.jour_corrections], [[H], [H], null, { [D]: 1000 }]);
+  // la partie rejouée ensuite n'est plus touchée
+  const rejoue = { ...r, jours: [H, D], jour_hist: { [H]: [1, 40], [D]: [0, 30] }, jour_resultat: { d: D, e: 0, t: 30 } };
+  const x = R.reunirJours(rejoue, compte, {}); assert.deepStrictEqual([x.jours, x.jour_hist[D], x.jour_resultat.e], [[H, D], [0, 30], 0]);
+  // jour corrigé en « abandon » : il quitte les jours terminés
+  const c = R.reunirJours(local, { jours: [H], jour_hist: { [H]: [1, 40], [D]: [0, 0, 1] }, jour_resultat: { d: D, e: 0, t: 0, ab: true }, jour_corrections: { [D]: 5 } }, {});
+  assert.deepStrictEqual([c.jours, c.jour_hist[D], c.jour_resultat.ab], [[H], [0, 0, 1], true]);
+});
+
+test("podium de la semaine : un joueur sans aucun jour terminé (abandon) n'y figure pas et ne gagne pas de coupe", () => {
+  const l = R.classementSemaine({ "2026-12-07": { A: { e: 0, t: 0, n: "Léa", a: 1 }, B: { e: 1, t: 90, n: "Tom" } } }, ["2026-12-07"], "2026-12-07");
+  const p = R.podiumSemaine(l); assert.strictEqual(p.nb, 1); assert.strictEqual(p.p1.uid, "B"); assert.strictEqual(p.p2, undefined);
+  assert.strictEqual(R.podiumSemaine(R.classementSemaine({ "2026-12-07": { A: { e: 0, t: 0, n: "Léa", a: 1 } } }, ["2026-12-07"], "2026-12-07")), null, "que des abandons : pas de podium");
+  // podiums déjà enregistrés avec un joueur à 0 jour : ni coupe, ni place
+  const P = { s1: { p1: { uid: "A", j: 0 }, p2: { uid: "B", j: 0 } }, s2: { p1: { uid: "B", j: 3 }, p2: { uid: "A", j: 1 }, p3: { uid: "C", j: 0 } } };
+  assert.deepStrictEqual(R.coupes(P), { B: 1 });
+  assert.deepStrictEqual([R.places(P, "A"), R.places(P, "B"), R.places(P, "C"), R.places(null, "A")], [[0, 1, 0], [1, 0, 0], [0, 0, 0], [0, 0, 0]]);
+});

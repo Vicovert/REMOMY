@@ -1,6 +1,6 @@
 /* RÉMOMY — multijoueur : réglages du salon (les mêmes que le solo), partie chacun son tour, résultats.
    Les salons (créer, rejoindre, hôte, spectateurs…) viennent du socle (Socle.Salons). Données de la partie, dans le salon :
-   settings (n, colonnes, lignes, temps par joueur, graine du tirage, ordre des tours, debut) et partie/log/<00000…> : journal des coups,
+   settings (n, colonnes, lignes, temps par joueur, graine du tirage, ordre des tours, noms des joueurs, debut) et partie/log/<00000…> : journal des coups,
    rejoué par chaque appareil (Remomy.PartieMulti). Chaque entrée n'est écrite qu'une fois (règle : !data.exists()). */
 "use strict";
 (function () {
@@ -44,8 +44,9 @@
     const debutMs = Math.round((+s.debut || FB.maintenant()) * 1000);
     const pm = new Remomy.PartieMulti({ n: v.n, colonnes: v.colonnes, lignes: v.lignes, cases, ordre, debutMs, tourMs: v.temps * 1000 });
     pm.delaiDebut = 500;
-    let applique = 0, envoi = false, essaiPasse = -1, joueurs = {}, serveur = 0, finie = false, pret = true;
-    const noms = {}, depuis = {};
+    let applique = 0, essaiPasse = -1, joueurs = M.joueurs, serveur = 0, finie = false, pret = true, coupure = false;
+    const noms = { ...s.noms }, depuis = {};   // s.noms : noms au lancement (un joueur parti garde le sien)
+    const retenirNoms = () => { for (const u of Object.keys(joueurs)) noms[u] = joueurs[u].name; }; retenirNoms();
 
     const elQui = h("div.qui"), elTemps = h("div.temps"), elJauge = h("div"), elJoueurs = h("div.mj-joueurs");
     const barre = h("div.mj-barre", {}, h("div.mj-tour", {}, elQui, elTemps), h("div.mj-jauge", {}, elJauge), elJoueurs);
@@ -62,13 +63,30 @@
         Socle.avatar(noms[u] || "?", 30, i), h("div.mj-nom", {}, h("span.n", {}, cap(noms[u]) + (u === moi ? " (toi)" : "")), etat(u) && u !== moi ? h("span.mj-etat", {}, etat(u)) : null), h("span.p", {}, String(pm.points[u] || 0)))));
       barre.classList.toggle("mon-tour", pm.actif === moi && pret && !finie);
     }
-    const ecrire = e => M.ecrire("PUT", `partie/log/${cle(applique)}`, Object.assign(e, { t: SV }));
+    // coups du journal pas encore appliqués ici (lus dans le salon, ou le sien dès que le serveur l'a enregistré)
+    function integrer(log) {
+      let change = false;
+      while (log[cle(applique)]) { pm.appliquer(log[cle(applique)]); applique++; change = true; }
+      if (change) api.afficher();
+    }
+    async function ecrire(e) {
+      const k = cle(applique), r = await M.envoyer("PUT", `partie/log/${k}`, Object.assign(e, { t: SV }));
+      if (r.ok && gen === M.gen && r.data && typeof r.data.t === "number") integrer({ [k]: r.data });
+      return r;
+    }
+    // cartes touchées : une par une, dans l'ordre (la deuxième part quand la première est enregistrée). Sans réseau : on le dit et on réessaie celle-ci, tant que c'est son tour
+    const jouable = i => gen === M.gen && !M.spectateur && !finie && pret && pm.actif === moi && !pm.p.bloquee && pm.p.etat(i) === "cachee";
+    let chaine = Promise.resolve();
+    async function coup(i) {
+      while (jouable(i)) {
+        const r = await ecrire({ y: "c", j: moi, i }); if (r.ok || r.statut) { M.reveiller(); break; }
+        coupure = true; api.signaler("retourner une carte"); await new Promise(x => setTimeout(x, 1000));
+      }
+      if (coupure) { coupure = false; api.signaler(null); }
+    }
     const lobby = M.boutonLobby("Ramener tous les joueurs au salon ?"), multi = {
       barre, lobby,
-      clic: async i => {
-        if (M.spectateur || finie || !pret || envoi || pm.actif !== moi || pm.p.bloquee || pm.p.etat(i) !== "cachee") return;
-        envoi = true; try { await ecrire({ y: "c", j: moi, i }); } finally { envoi = false; } M.reveiller();
-      },
+      clic: i => { if (!coupure) chaine = chaine.then(() => coup(i)).catch(() => {}); },
       quitter: async () => { if (await confirmer("Quitter la partie ?", "Tu quittes le salon ; les autres joueurs continuent sans toi.", "Quitter")) { await M.quitter(); M.accueil(); } },
       pret: () => { pret = true; majBarre(); },
     };
@@ -85,7 +103,7 @@
       const absent = !!depuis[pm.actif] && now - depuis[pm.actif] >= 5000;
       if (!(absent || (pm.actif === moi && now >= ech) || now >= ech + 2500)) return;
       essaiPasse = applique;
-      ecrire({ y: "p", j: pm.actif, v: pm.suivant(present) }).then(ok => { if (!ok) setTimeout(() => { if (essaiPasse === applique) essaiPasse = -1; }, 1500); });
+      ecrire({ y: "p", j: pm.actif, v: pm.suivant(present) }).then(r => { if (!r.ok) setTimeout(() => { if (essaiPasse === applique) essaiPasse = -1; }, 1500); });
     }
     const minuteur = setInterval(() => { if (gen !== M.gen) return clearInterval(minuteur); majBarre(); verifierEcheance(); }, 250);
     Socle.dom.ajouterNettoyage(() => clearInterval(minuteur));
@@ -93,15 +111,11 @@
       while (gen === M.gen && M.lobby) {
         const d = await M.lireSalon(); if (gen !== M.gen) return;
         if (d) {
-          if (d.status !== "playing") { M.salon(); return; }
+          if (d.status !== "playing" || (d.settings || {}).debut !== s.debut) { M.salon(); return; }   // retour au salon, ou partie déjà relancée pendant une mise en veille (le salon y emmène)
           serveur = M.verifierHote(d).serveur; lobby.maj(); joueurs = d.players || {};
-          for (const u of Object.keys(joueurs)) noms[u] = joueurs[u].name;
-          const log = (d.partie && d.partie.log) || {};
-          let change = false;
-          while (log[cle(applique)]) { pm.appliquer(log[cle(applique)]); applique++; change = true; }
-          if (change) api.afficher();
+          retenirNoms(); integrer((d.partie && d.partie.log) || {});
           M.score = pm.points[moi] || 0;
-          if (pm.fin() && !finie) { finie = true; majBarre(); setTimeout(() => { if (gen === M.gen) resultats(pm, noms, ordre); }, 1400); return; }
+          if (pm.fin() && !finie) { finie = true; majBarre(); compter(pm); setTimeout(() => { if (gen === M.gen) resultats(pm, noms, ordre); }, 1400); return; }
           majBarre(); verifierEcheance();
         }
         await M.attendre(400, 60);
@@ -109,10 +123,15 @@
     })();
   }
 
+  // partie dans les statistiques du joueur, dès qu'elle est finie (une fois par partie)
+  function compter(pm) {
+    const M = S(), cl = pm.classement(), moi = cl.find(x => x.uid === FB.uid);
+    if (moi && !M.spectateur) Remomy.enregistrerPartie({ mode: "multi", date: Date.now(), rang: moi.rang, joueurs: cl.length, points: moi.points, series: pm.p.s.seriesTotal }, `${M.lobby}:${(M.reglages || {}).graine || 0}`);
+  }
+
   /* ---- résultats : classement (égalité possible), rejouer dans le même salon ou quitter */
   function resultats(pm, noms, ordre) {
-    const M = S(), cl = pm.classement(), moi = cl.find(x => x.uid === FB.uid);
-    if (moi && !M.spectateur) Remomy.enregistrerPartie({ mode: "multi", date: Date.now(), rang: moi.rang, joueurs: cl.length, points: moi.points, series: pm.p.s.seriesTotal }, `${M.lobby}:${(M.reglages || {}).graine || 0}`);  // une fois par partie
+    const M = S(), cl = pm.classement();
     M.resultats({ classement: cl.map(x => ({ uid: x.uid, nom: noms[x.uid] || "?", points: x.points })), unite: "pt",
       entete: h("div.t2", { style: { fontSize: "17px", marginBottom: "6px" } }, `${pm.p.s.seriesTotal} séries trouvées`) });
   }
@@ -120,7 +139,7 @@
   Remomy.multi = {
     reglages: depuisSolo,
     panneau,
-    lancer: (valeurs, joueurs) => ({ graine: 1 + Math.floor(Math.random() * 2147483646), ordre: joueurs }),
+    lancer: (valeurs, joueurs, fiches) => ({ graine: 1 + Math.floor(Math.random() * 2147483646), ordre: joueurs, noms: Object.fromEntries(joueurs.map(u => [u, fiches[u].name || "?"])) }),
     partie,
     chat: true,   // chat de salon du socle (salon, partie et résultats)
   };
