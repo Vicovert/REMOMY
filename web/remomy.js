@@ -422,12 +422,14 @@
     try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).version; if (v && plusRecente(v, VERSION)) { derniere = v; proposer(); } } catch (e) {}
   }
   async function proposer() {
-    if (!derniere || proposee || !Socle.enAccueil || document.querySelector(".voile:not(.cache)")) return;
+    if (!derniere || proposee || window.majEnAttente || !Socle.enAccueil || document.querySelector(".voile:not(.cache)")) return;
     proposee = true;
-    if (await dialogue("Mise à jour", `La version ${derniere} est disponible (tu as la ${VERSION}).`, [["Plus tard", false, "discret"], ["Mettre à jour", true]])) {
+    const oui = await dialogue("Mise à jour", `La version ${derniere} est disponible (tu as la ${VERSION}).`, [["Plus tard", false, "discret"], ["Mettre à jour", true]]);
+    sessionStorage.setItem("sw_recharge", "1");   // « Plus tard » : pas de rechargement automatique pendant cette visite non plus
+    if (oui) {
       try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await Promise.race([r.update(), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
       try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
-      sessionStorage.setItem("sw_recharge", "1"); location.replace(location.pathname + "?maj=" + Date.now());
+      location.replace(location.pathname + "?maj=" + Date.now());
     }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(); });
@@ -465,7 +467,7 @@
       entrees: [{ titre: "Solo", sousTitre: "Seul face à ta mémoire", action: menuSolo, classe: ".solo" },
         { titre: "Multijoueur", sousTitre: "Salons publics ou entre amis", action: () => Socle.Salons.accueil(), classe: ".multi" },
         { titre: "Mémoire du jour", sousTitre: sousTitreJour, action: lancerJour, classe: ".mdj" }],
-      statistiques, multi: Remomy.multi, amis: { ouvrir: uid => ficheJoueur(uid) }, accueilBas: () => classementJour(jourAuj()), serie: () => serieJour(jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
+      statistiques, multi: Remomy.multi, amis: { ouvrir: uid => ficheJoueur(uid) }, accueilBas: () => { setTimeout(proposer, 300); return classementJour(jourAuj()); }, serie: () => serieJour(jourAuj()),   // classement de la semaine sous les cartes, comme SMOUT
       notifications: { rappel: { nom: "Mémoire du jour", alerte: "la Mémoire du jour" }, ouvrir: page => { if (page === "jour") lancerJour(); } } });
     // accès direct aux tests : ?test=1&c=3&l=4&n=2&anim=0 lance tout de suite une partie
     if (!direct) restaurerPage();   // tout de suite après l'accueil, dans le même instant : pas de flash de l'accueil
