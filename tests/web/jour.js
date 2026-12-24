@@ -149,29 +149,13 @@ const REGLES = { rules: Object.assign({}, require(path.join(SOCLE, "database.rul
   assert.strictEqual(await I.evaluate(() => document.querySelectorAll('.carte[data-etat="visible"]').length), 1, "en ligne : carte retournée");
   assert.ok(!(await texte(I)).includes("Pas de connexion"), "message retiré");
   // 7b'. serveur lent : la carte se soulève tout de suite (de profil) mais sa couleur n'apparaît qu'après l'accord du serveur ; hors connexion elle retombe
-  await I.evaluate(() => { const ok = Socle.FB.ok.bind(Socle.FB); window.__ok = Socle.FB.ok; Socle.FB.ok = (m, c, d) => m === "PUT" && /\/encours\//.test(c) ? new Promise(r => setTimeout(() => r(ok(m, c, d)), 600)) : ok(m, c, d); });
+  await I.evaluate(() => { const f = window.__fetch = window.fetch; window.fetch = async (u, o) => { if (o && o.method === "PUT" && /\/encours\//.test(u)) await new Promise(r => setTimeout(r, 600)); return f(u, o); }; });
   await I.evaluate(() => { window.__etats = []; const c = document.querySelector('.carte[data-i="1"]'); new MutationObserver(() => window.__etats.push(c.dataset.etat)).observe(c, { attributes: true, attributeFilter: ["data-etat"] }); });
   await clic(I, 1); await sleep(250);
   assert.strictEqual(await I.evaluate(() => window.__etats.join()), "levee", "carte soulevée tout de suite, avant l'accord du serveur (couleur pas encore montrée)");
   await sleep(1500); const etats = await I.evaluate(() => window.__etats);
   assert.ok(etats.indexOf("levee") === 0 && etats.length > 1 && etats.slice(1).some(e => e === "visible" || e === "trouvee"), "puis montrée après l'accord : " + etats.join());
-  await I.evaluate(() => { Socle.FB.ok = window.__ok; });
-
-  // 7c. deux appareils : la partie reprise ailleurs arrête la première
-  const I2 = await I.browserContext().newPage(); await I2.setViewport({ width: 390, height: 844 }); await I2.goto(URL, { waitUntil: "load" }); await sleep(2000);
-  await ouvrirJour(I2); await I2.waitForSelector(".jeu-grille"); await sleep(600);
-  assert.strictEqual((await info(I2)).t + (await info(I2)).e >= 0, true);
-  await attendreTexte(I, "reprise sur un autre appareil", 9000);
-  await I2.close();
-
-  // 7d. coupure à la fin : le résultat est gardé puis renvoyé au retour du réseau
-  const J = await joueur("Joe"); await cliquerCarteMenu(J, "Mémoire du jour"); await J.waitForSelector(".jeu-grille"); await observer(J);
-  await J.evaluate(() => { window.__ok = Socle.FB.ok.bind(Socle.FB); Socle.FB.ok = (m, c, ...r) => (/\/remomy\/jour\//.test(c) ? Promise.resolve(false) : window.__ok(m, c, ...r)); });
-  await jouerTout(J, 0); await J.waitForSelector(".accueil-bas .classement .cl-l"); await sleep(600);
-  assert.ok(await J.evaluate(() => Socle.configJeu("remomy").lire().jour_resultat.att === true), "résultat gardé en attente");
-  await J.evaluate(() => { Socle.FB.ok = window.__ok; window.dispatchEvent(new Event("online")); }); await sleep(2000);
-  assert.ok(await J.evaluate(() => !Socle.configJeu("remomy").lire().jour_resultat.att), "résultat renvoyé");
-  assert.ok(/"n":"JOE"/.test(JSON.stringify(await etat())), "résultat de Joe sur le serveur");
+  await I.evaluate(() => { window.fetch = window.__fetch; });   // (deux appareils, coupure à la fin, minuit… : jour_fiable.js)
 
   // statistiques : groupe « Mémoire du jour » (parties, série, erreurs, temps) et total
   await B.evaluate(() => Socle.accueil()); await sleep(400); await B.evaluate(() => document.querySelector('[aria-label="Statistiques"]').click()); await sleep(600);

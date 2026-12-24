@@ -48,7 +48,7 @@ class Outils(unittest.TestCase):
 
     def test_corriger_config(self):
         c = J.corriger_config({"jours": ["2026-12-16", AUJ], "jour_hist": {AUJ: [2, 50]}, "jour_resultat": {"d": AUJ, "e": 2, "t": 50}, "theme": "x"}, AUJ, "supprimer", 0, 0, AUJ)
-        self.assertNotIn(AUJ, c["jours"]); self.assertNotIn(AUJ, c["jour_hist"]); self.assertNotIn("jour_resultat", c); self.assertEqual(c["jour_deblocage"], AUJ); self.assertEqual(c["theme"], "x")
+        self.assertNotIn(AUJ, c["jours"]); self.assertNotIn(AUJ, c["jour_hist"]); self.assertNotIn("jour_resultat", c); self.assertIn(AUJ, c["jour_corrections"]); self.assertEqual(c["theme"], "x")
         c = J.corriger_config({}, "2026-12-15", "trouvé", 3, 70, AUJ)
         self.assertEqual(c["jour_hist"]["2026-12-15"], [3, 70]); self.assertIn("2026-12-15", c["jours"]); self.assertNotIn("jour_resultat", c, "un autre jour que le jour courant")
         c = J.corriger_config({}, AUJ, "abandon", 0, 0, AUJ)
@@ -59,7 +59,7 @@ class Outils(unittest.TestCase):
         J.appliquer(b, "u1", AUJ, "supprimer", 0, 0, AUJ, "LEA", journal=lambda *_: None)
         self.assertNotIn("u1", b.d["remomy"]["jour"].get(AUJ, {})); self.assertNotIn("u1", b.d["remomy"]["grilles"].get(AUJ, {})); self.assertNotIn("u1", b.d["remomy"]["encours"])
         cfg = json.loads(b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"])["remomy_config"]
-        self.assertEqual(cfg["jour_deblocage"], AUJ); self.assertNotIn("jour_resultat", cfg); self.assertEqual(cfg["jours"], [])
+        self.assertIn(AUJ, cfg["jour_corrections"]); self.assertNotIn("jour_resultat", cfg); self.assertEqual(cfg["jours"], [])
         self.assertNotIn("u1", b.d["remomy"].get("series", {}), "plus aucun jour terminé : plus de série")
 
     def test_simulation_n_ecrit_rien(self):
@@ -78,6 +78,54 @@ class Outils(unittest.TestCase):
         with self.assertRaises(ValueError): J.trouver_joueur(b, "inconnu")
         b.d["socle"]["profils"]["u2"] = {"pseudo": "LEA"}
         with self.assertRaises(ValueError): J.trouver_joueur(b, "Lea")
+
+    def test_le_reste_du_compte_est_garde(self):
+        """R1 : le compte contient aussi les statistiques (remomy_stats) : corriger un jour ne doit rien effacer d'autre."""
+        stats = json.dumps({"parties": [{"id": 1}, {"id": 2}]})
+        for action in ("supprimer", "abandon", "trouvé"):
+            b = base({"jours": [AUJ], "jour_hist": {AUJ: [2, 50]}, "jour_resultat": {"d": AUJ, "e": 2, "t": 50}})
+            b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"] = json.dumps({"remomy_config": {"jours": [AUJ], "jour_hist": {AUJ: [2, 50]}}, "remomy_stats": stats, "socle_config": {"theme": "Nuit"}})
+            J.appliquer(b, "u1", AUJ, action, 1, 30, AUJ, "LEA", journal=lambda *_: None)
+            d = json.loads(b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"])
+            self.assertEqual(d["remomy_stats"], stats, action); self.assertEqual(d["socle_config"], {"theme": "Nuit"}, action); self.assertIn("jour_corrections", d["remomy_config"], action)
+
+    def test_correction_datee(self):
+        """L'appareil du joueur garde sa propre copie des jours : la correction est datée pour l'emporter sur elle (« jour_corrections »)."""
+        c = J.corriger_config({"jour_corrections": {"2026-12-15": 5, "2025-01-01": 1}}, AUJ, "supprimer", 0, 0, AUJ, maintenant=1234)
+        self.assertEqual(c["jour_corrections"], {"2026-12-15": 5, AUJ: 1234}, "les corrections de plus de 60 jours ne servent plus")
+        self.assertEqual(J.corriger_config({}, "2026-12-16", "abandon", 0, 0, AUJ, maintenant=7)["jour_corrections"], {"2026-12-16": 7})
+
+    def test_resultat_en_attente(self):
+        """Un résultat pas encore envoyé (partie finie sans réseau) ne doit pas revenir après la correction de ce jour."""
+        att = {AUJ: {"e": 1, "t": 9}, "2026-12-16": {"e": 0, "t": 8}}
+        self.assertEqual(J.corriger_config({"jour_attente": att}, AUJ, "supprimer", 0, 0, AUJ)["jour_attente"], {"2026-12-16": {"e": 0, "t": 8}})
+        self.assertNotIn("jour_attente", J.corriger_config({"jour_attente": {AUJ: {"e": 1, "t": 9}}}, AUJ, "trouvé", 2, 30, AUJ))
+
+    def test_grille_des_amis(self):
+        """Jour corrigé en « trouvé » : la grille que voient les amis affiche les chiffres corrigés."""
+        b = base({}); J.appliquer(b, "u1", AUJ, "trouvé", 1, 30, AUJ, "LEA", journal=lambda *a: None)
+        self.assertEqual(b.d["remomy"]["grilles"][AUJ]["u1"], {"s": "xoo", "e": 1, "t": 30})
+        b.d["remomy"]["grilles"] = {}; J.appliquer(b, "u1", AUJ, "trouvé", 0, 20, AUJ, "LEA", journal=lambda *a: None)
+        self.assertEqual(b.d["remomy"]["grilles"], {}, "pas de grille : on n'en crée pas une incomplète")
+
+    def test_plus_de_90_jours(self):
+        """R9 : la série ne se limite pas aux 90 derniers jours, et les jours connus par « jours » seul (parties d'avant l'historique) comptent."""
+        import datetime
+        dates = [(datetime.date.fromisoformat(AUJ) - datetime.timedelta(days=i)).isoformat() for i in range(120)]
+        b = base({"jours": sorted(dates), "jour_hist": {d: [1, 40] for d in dates[:20]}})
+        J.appliquer(b, "u1", AUJ, "trouvé", 0, 33, AUJ, "LEA", journal=lambda *_: None)
+        s = b.d["remomy"]["series"]["u1"]; self.assertEqual((s["n"], s["j"], s["m"], s["d"]), (120, 120, 120, AUJ))
+        cfg = json.loads(b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"])["remomy_config"]; self.assertEqual(len(cfg["jours"]), 120)
+
+    def test_compte_modifie_entre_temps(self):
+        """Le joueur joue pendant la correction : son compte est relu juste avant l'écriture."""
+        b = base({"jours": [AUJ], "jour_hist": {AUJ: [2, 50]}}); appel = b.__call__
+        def req(m, chemin, data=None):
+            if m == "DELETE" and chemin.startswith("/remomy/jour/"):   # une partie solo arrive sur le compte pendant la correction
+                b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"] = json.dumps({"remomy_config": {"jours": [AUJ], "jour_hist": {AUJ: [2, 50]}, "n": 3}, "remomy_stats": "nouvelle partie"})
+            return appel(m, chemin, data)
+        J.appliquer(req, "u1", AUJ, "supprimer", 0, 0, AUJ, "LEA", journal=lambda *_: None)
+        d = json.loads(b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"]); self.assertEqual(d["remomy_stats"], "nouvelle partie"); self.assertEqual(d["remomy_config"]["n"], 3); self.assertEqual(d["remomy_config"]["jours"], [])
 
     def test_donnees_illisibles(self):
         b = base({}); b.d["socle"]["comptes"]["u1"]["remomy"]["donnees"] = json.dumps({"autre": 1})

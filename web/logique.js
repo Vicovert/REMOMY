@@ -152,17 +152,59 @@ var Remomy = globalThis.Remomy = globalThis.Remomy || {};
     l.forEach((x, i) => { x.rang = 1 + l.findIndex(y => y.jours === x.jours && y.erreursMoy === x.erreursMoy && y.tempsMoyen === x.tempsMoyen); });
     return l;
   }
-  // podium d'une semaine terminée (3 premiers du classement) tel qu'il est écrit dans /remomy/podiums/<lundi> ; vide s'il n'y a eu personne
+  // podium d'une semaine terminée (3 premiers du classement) tel qu'il est écrit dans /remomy/podiums/<lundi> ; vide si personne n'a terminé un seul jour
   const podiumSemaine = l => {
+    l = l.filter(x => x.jours > 0);
     const p = { nb: l.length };
     l.slice(0, 3).forEach((x, i) => { p["p" + (i + 1)] = { uid: x.uid, n: x.pseudo || "?", j: x.jours, e: Math.round(x.erreursMoy * 100) / 100, t: Math.round(x.tempsMoyen) }; });
     return l.length ? p : null;
   };
-  // nombre de semaines gagnées par joueur (coupes 🏆) : podiums = { lundi: { p1: { uid } } }
-  const coupes = podiums => { const c = {}; for (const p of Object.values(podiums || {})) if (p && p.p1) c[p.p1.uid] = (c[p.p1.uid] || 0) + 1; return c; };
+  // nombre de semaines gagnées par joueur (coupes 🏆) : podiums = { lundi: { p1: { uid } } } ; places(podiums, uid) : [1res, 2es, 3es places] d'un joueur.
+  // Une place sans aucun jour terminé (j = 0, enregistrée avant la 2.5) ne compte pas.
+  const place = (p, k) => (p && p["p" + k] && p["p" + k].j !== 0 ? p["p" + k].uid : null);
+  const coupes = podiums => { const c = {}; for (const p of Object.values(podiums || {})) { const u = place(p, 1); if (u) c[u] = (c[u] || 0) + 1; } return c; };
+  const places = (podiums, uid) => [1, 2, 3].map(k => Object.values(podiums || {}).filter(p => place(p, k) === uid).length);
   // série en cours enregistrée { n, d } : valable si le dernier jour joué est aujourd'hui ou hier
   const serieEnCours = (s, auj, hier) => (s && (s.d === auj || s.d === hier) ? +s.n || 0 : 0);
-  Remomy.podiumSemaine = podiumSemaine; Remomy.coupes = coupes; Remomy.serieEnCours = serieEnCours;
+  Remomy.podiumSemaine = podiumSemaine; Remomy.coupes = coupes; Remomy.places = places; Remomy.serieEnCours = serieEnCours;
+
+  /* ---- avancement du jour d'un joueur (remomy_config, synchronisé avec le compte) :
+     jours : dates terminées ; jour_hist : { date: [erreurs, secondes, 1 si abandonnée] } (les 400 derniers jours, depuis la 2.0) ;
+     jour_resultat : { d, e, t, suite?, ab? } (dernière partie) ; jour_attente : { date: { e, t, suite?, ab? } } (résultats pas encore envoyés au serveur) ;
+     jour_encours : date de la partie commencée ; jour_corrections : { date: ms } (jour débloqué ou corrigé par l'administrateur, outils/jour_admin.py). */
+  const JOURS_MAX = 1000, HIST_MAX = 400;
+  const estDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d), objet = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const triees = l => [...new Set(l.filter(estDate))].sort();
+  const lireHist = cfg => Object.fromEntries(Object.entries(objet((cfg || {}).jour_hist)).filter(([d, r]) => estDate(d) && Array.isArray(r)));
+  const listeJours = cfg => triees(Array.isArray((cfg || {}).jours) ? cfg.jours : []);
+  // jours terminés (série 🔥, statistiques, fiche) : la liste, plus ceux de l'historique
+  const joursFaits = cfg => triees([...listeJours(cfg), ...Object.entries(lireHist(cfg)).filter(([, r]) => !r[2]).map(([d]) => d)]);
+  const histBorne = h => { const cles = Object.keys(h).sort().slice(-HIST_MAX); return Object.fromEntries(cles.map(d => [d, h[d]])); };
+  // jour joué (ou abandonné) → champs à enregistrer
+  const noterJour = (cfg, d, r) => ({ jours: (r.ab ? joursFaits(cfg).filter(x => x !== d) : triees([...joursFaits(cfg), d])).slice(-JOURS_MAX), jour_hist: histBorne({ ...lireHist(cfg), [d]: [r.e, r.t, ...(r.ab ? [1] : [])] }) });
+  const lendemain = d => { const [a, m, j] = d.split("-").map(Number); return new Date(Date.UTC(a, m - 1, j + 1)).toISOString().slice(0, 10); };
+  // plus longue suite de jours consécutifs parmi les dates données
+  const meilleureSerieJours = dates => { let m = 0, n = 0, prec = null; for (const d of triees(dates)) { n = prec && lendemain(prec) === d ? n + 1 : 1; m = Math.max(m, n); prec = d; } return m; };
+  /* deux appareils du même compte (Socle.demarrer({ fusionner })) : les jours joués s'ajoutent. Un jour corrigé par l'administrateur depuis la dernière
+     synchronisation : la version du compte l'emporte sur la copie de l'appareil (une seule fois : ce que le joueur refait ensuite est gardé).
+     defaut : les champs réunis par le socle. Champ null : à effacer. */
+  function reunirJours(local, compte, defaut) {
+    const vues = objet(local.jour_corrections), corr = objet(compte.jour_corrections), garder = d => !(corr[d] > (vues[d] || 0));
+    const jours = triees([...joursFaits(local).filter(garder), ...joursFaits(compte)]).slice(-JOURS_MAX);
+    const hist = histBorne({ ...Object.fromEntries(Object.entries(lireHist(local)).filter(([d]) => garder(d))), ...lireHist(compte) });
+    const valide = r => (r && typeof r === "object" && estDate(r.d) ? r : null);
+    const ici = valide(local.jour_resultat) && garder(local.jour_resultat.d) ? local.jour_resultat : null, la = valide(compte.jour_resultat);
+    let res = !ici || (la && la.d > ici.d) ? la : !la || ici.d > la.d ? ici : null;
+    if (!res && ici && la) {   // le même jour des deux côtés : celui qui est déjà sur le serveur, avec la grille si l'un des deux l'a
+      const attend = cfg => ici.d in objet(cfg.jour_attente), [a, b] = attend(compte) && !attend(local) ? [ici, la] : [la, ici];
+      res = a.suite || !b.suite || a.e !== b.e || a.ab ? a : { ...a, suite: b.suite };
+    }
+    const enCours = (defaut || {}).jour_encours || null, attente = Object.fromEntries(Object.entries(objet((defaut || {}).jour_attente)).filter(([d]) => garder(d))), corrections = {};
+    for (const d of new Set([...Object.keys(vues), ...Object.keys(corr)])) corrections[d] = Math.max(vues[d] || 0, corr[d] || 0);
+    const vide = o => (Object.keys(o).length ? o : null);
+    return { jours: jours.length ? jours : null, jour_hist: vide(hist), jour_resultat: res, jour_encours: res && res.d === enCours ? null : enCours, jour_attente: vide(attente), jour_corrections: vide(corrections) };
+  }
+  Object.assign(Remomy, { JOURS_MAX, joursFaits, noterJour, lireHist, meilleureSerieJours, reunirJours });
   Remomy.defiDuJour = defiDuJour; Remomy.visiblesEtape = visiblesEtape; Remomy.classementSemaine = classementSemaine;
   Remomy.aleatoire = aleatoire; Remomy.ordreRange = ordreRange; Remomy.tirer = tirer; Remomy.Partie = Partie;
   Remomy.PartieMulti = PartieMulti; Remomy.ECHEC_MS = ECHEC_MS; Remomy.TOUR_MS = TOUR_MS; Remomy.TEMPS_TOUR = [10, 15, 30, 60];
